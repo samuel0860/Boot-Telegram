@@ -495,6 +495,27 @@ class AdminUser(AccountScoped, TimestampMixin, Base):
     totp_secret: Mapped[str | None] = mapped_column(Text)
     totp_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     totp_last_step: Mapped[int | None] = mapped_column(BigInteger)  # impede reutilizar o mesmo código
+    # Entrar com Google: "sub" é o identificador fixo da conta Google (o e-mail pode mudar)
+    google_sub: Mapped[str | None] = mapped_column(String(64), unique=True)
+    google_email: Mapped[str | None] = mapped_column(String(255))
+
+
+class ApiToken(AccountScoped, Base):
+    """Acesso de um aparelho (app) à API. Guardamos só o hash do token; dá para encerrar pelo painel."""
+
+    __tablename__ = "api_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    admin_user_id: Mapped[int] = mapped_column(ForeignKey("admin_users.id", ondelete="CASCADE"), nullable=False,
+                                               index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    device: Mapped[str] = mapped_column(String(120), nullable=False, server_default="Aplicativo")
+    method: Mapped[str] = mapped_column(String(16), nullable=False, server_default="senha")   # senha | google
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_ip: Mapped[str | None] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 # --------------------------------------------------------------------------- #
@@ -694,3 +715,4 @@ inherit_from("AccessLog", ("user_id", "User"), ("order_id", "Order"), ("admin_us
 inherit_from("OfferTarget", ("bot_id", "OfferBot"))
 inherit_from("OfferPost", ("bot_id", "OfferBot"), ("offer_id", "PromoOffer"))
 inherit_from("PriceHistory", ("offer_id", "PromoOffer"))
+inherit_from("ApiToken", ("admin_user_id", "AdminUser"))

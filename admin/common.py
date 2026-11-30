@@ -75,6 +75,7 @@ templates.env.filters["ago"] = _fmt_ago
 templates.env.filters["dt"] = _fmt_dt
 templates.env.globals["csrf_token"] = get_csrf_token
 templates.env.globals["app_name"] = settings.app_name
+templates.env.globals["google_login"] = settings.google_login_enabled
 
 
 # --------------------------------------------------------------------------- #

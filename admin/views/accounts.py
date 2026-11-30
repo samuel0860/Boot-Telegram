@@ -19,7 +19,7 @@ from admin.auth import (
 )
 from admin.common import audit, flash, redirect, render
 from config import settings
-from core import alert_service, settings_service
+from core import alert_service, api_tokens, settings_service
 from database import get_db
 from models import (
     AdminUser,
@@ -101,9 +101,10 @@ def change_password(
     except ValueError as exc:
         flash(request, str(exc), "error")
         return redirect("/admin/account")
-    audit(db, request, admin, "admin_password_changed")
+    ended = api_tokens.revoke(db, admin.id)   # senha nova: o app pede login de novo em todos os aparelhos
+    audit(db, request, admin, "admin_password_changed", app_sessions_ended=ended)
     db.commit()
-    flash(request, "Senha alterada.")
+    flash(request, "Senha alterada." + (" O app vai pedir login de novo nos aparelhos conectados." if ended else ""))
     return redirect("/admin/account")
 
 
@@ -117,7 +118,28 @@ def account(request: Request, admin: AdminUser = Depends(current_admin), db: Ses
                   bot_username=settings.telegram_bot_username,
                   alerts_enabled=values.get("alerts_enabled") == "1",
                   summary_hour=values.get("daily_summary_hour") or "21",
-                  totp_setup=_totp_setup_context(request, admin))
+                  totp_setup=_totp_setup_context(request, admin),
+                  devices=api_tokens.for_admin(db, admin.id))
+
+
+@router.post("/account/google/unlink")
+def account_google_unlink(request: Request, _csrf: None = Depends(verify_csrf),
+                          admin: AdminUser = Depends(current_admin), db: Session = Depends(get_db)):
+    admin.google_sub = admin.google_email = None
+    audit(db, request, admin, "admin_google_unlinked")
+    db.commit()
+    flash(request, "Google desconectado. Para entrar, use usuário e senha.")
+    return redirect("/admin/account#google")
+
+
+@router.post("/account/devices/{token_id}/revoke")
+def account_device_revoke(token_id: int, request: Request, _csrf: None = Depends(verify_csrf),
+                          admin: AdminUser = Depends(current_admin), db: Session = Depends(get_db)):
+    if api_tokens.revoke(db, admin.id, token_id):
+        audit(db, request, admin, "api_token_revoked", token_id=token_id)
+        flash(request, "Aparelho desconectado. O app vai pedir login de novo nele.")
+    db.commit()
+    return redirect("/admin/account#google")
 
 
 def _totp_setup_context(request: Request, admin: AdminUser) -> dict | None:

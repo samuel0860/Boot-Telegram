@@ -19,6 +19,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from admin.auth import NotAuthenticated
 from admin.routes import router as admin_router
 from admin.tenant_middleware import AccountMiddleware
+from api.v1 import router as api_router
 from config import BASE_DIR, configure_logging, settings
 from core import error_reporter, tenancy
 from database import check_connection
@@ -71,7 +72,7 @@ async def security_headers(request: Request, call_next):
         )
     if settings.is_production:
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-    if request.url.path.startswith("/admin"):
+    if request.url.path.startswith(("/admin", "/api/")):
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -79,6 +80,7 @@ async def security_headers(request: Request, call_next):
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 app.include_router(admin_router)
+app.include_router(api_router)   # app (Flutter): docs/API.md
 
 
 @app.exception_handler(NotAuthenticated)

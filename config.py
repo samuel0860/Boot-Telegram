@@ -114,10 +114,30 @@ class Settings:
     # Avisar os administradores no Telegram quando ocorrer um erro (0 desliga)
     error_reports: bool = field(default_factory=lambda: _bool("ERROR_REPORTS", True))
 
+    # Entrar com Google (site e app). Crie em console.cloud.google.com > Credenciais > ID do cliente OAuth.
+    # GOOGLE_CLIENT_ID/SECRET: cliente do tipo "Aplicativo da Web" (redireciona para
+    # <PUBLIC_BASE_URL>/admin/login/google/callback). GOOGLE_APP_CLIENT_IDS: IDs dos clientes Android/iOS
+    # do app Flutter, separados por vírgula (o app manda o id_token e o servidor confere).
+    google_client_id: str = field(default_factory=lambda: _str("GOOGLE_CLIENT_ID"))
+    google_client_secret: str = field(default_factory=lambda: _str("GOOGLE_CLIENT_SECRET"))
+    google_app_client_ids: tuple[str, ...] = field(default_factory=lambda: tuple(
+        c.strip() for c in _str("GOOGLE_APP_CLIENT_IDS").split(",") if c.strip()))
+
+    # App (API /api/v1): validade do acesso de cada aparelho
+    api_token_days: int = field(default_factory=lambda: _int("API_TOKEN_DAYS", 60))
+
     # Painel administrativo
     session_max_age_seconds: int = field(default_factory=lambda: _int("SESSION_MAX_AGE_SECONDS", 8 * 3600))
     admin_max_failed_logins: int = field(default_factory=lambda: _int("ADMIN_MAX_FAILED_LOGINS", 5))
     admin_lockout_minutes: int = field(default_factory=lambda: _int("ADMIN_LOCKOUT_MINUTES", 15))
+
+    @property
+    def google_login_enabled(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret and self.public_base_url)
+
+    @property
+    def google_audiences(self) -> frozenset[str]:
+        return frozenset(a for a in (self.google_client_id, *self.google_app_client_ids) if a)
 
     @property
     def is_production(self) -> bool:

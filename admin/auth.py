@@ -132,6 +132,39 @@ def authenticate(session: Session, username: str, password: str, ip: str | None)
     return admin, None
 
 
+def google_admin(session: Session, ident, ip: str | None) -> tuple[AdminUser | None, str | None]:
+    """Administrador da conta Google (já conferida). Procura pelo identificador do Google; se ainda não
+    houver vínculo, aceita o administrador com o MESMO e-mail (verificado pelo Google) e vincula.
+    Como no login por senha, o 2FA (se ligado) ainda é pedido depois."""
+    if ip_blocked(session, ip):
+        return None, TOO_MANY
+    opts = {ALL_ACCOUNTS: True}
+    admin = session.scalar(select(AdminUser).where(AdminUser.google_sub == ident.sub).with_for_update(),
+                           execution_options=opts)
+    if admin is None:
+        admin = session.scalar(
+            select(AdminUser).where(func.lower(AdminUser.email) == ident.email.lower(), AdminUser.google_sub.is_(None))
+            .with_for_update(), execution_options=opts)
+        if admin is not None:
+            admin.google_sub, admin.google_email = ident.sub, ident.email
+            log_event(session, "admin_google_linked", admin_user_id=admin.id, ip_address=ip, by="email")
+    if admin is None:
+        log_event(session, "admin_login_failed", ip_address=ip, method="google", email=ident.email[:120])
+        session.commit()
+        return None, ("Esta conta Google não está ligada a nenhum acesso. Entre com usuário e senha e "
+                      "conecte o Google em Minha conta.")
+    if not admin.is_active or (admin.locked_until and admin.locked_until > utcnow()):
+        session.commit()
+        return None, "Este acesso está desativado ou bloqueado no momento."
+    account = session.get(Account, admin.account_id)
+    if account is None or not account.is_active:
+        session.commit()
+        return None, ("Esta conta está suspensa ou cancelada. Verifique a sua assinatura "
+                      "(ou fale com o suporte).")
+    session.commit()
+    return admin, None
+
+
 def complete_login(session: Session, admin: AdminUser, ip: str | None) -> None:
     admin.failed_login_attempts = 0
     admin.locked_until = None
