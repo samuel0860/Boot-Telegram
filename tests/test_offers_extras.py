@@ -109,7 +109,7 @@ def test_copy_config_between_bots(panel):  # noqa: F811
     src = make_bot("Modelo", config={"min_discount": "33", "template": "🔥 {titulo}\n{link}", "wa_max_per_day": "9"})
     dst = make_bot("Novo")
     url = f"/admin/offers/bots/{dst}"
-    assert "Copiar configuração de outro bot" in c.get(url).text
+    assert "Copiar configuração de outro bot" in c.get(url + "?tab=geral").text
     r = c.post(f"{url}/copy", data={"csrf_token": _tok(c, url), "source_id": src, "groups": ["busca", "post"]})
     assert "Copiado de “Modelo”: Busca e filtros, Modelo do post" in r.text
     with session_scope() as s:
@@ -117,6 +117,19 @@ def test_copy_config_between_bots(panel):  # noqa: F811
         bot = s.get(OfferBot, dst)
     assert cfg.min_discount == 33 and cfg.template.startswith("🔥") and cfg.wa_max_per_day == 20
     assert not bot.telegram_token
+
+
+def test_bot_flow_tab(panel):  # noqa: F811
+    c = panel
+    bot = make_bot("Fluxo", config={"min_discount": "35", "active_hours": "08:00-22:00"})
+    page = c.get(f"/admin/offers/bots/{bot}").text      # o Fluxo é a primeira aba
+    for text in ("Busca automática", "desconto ≥ 35%", "08:00–22:00", "Modelo do post", "envia para",
+                 "Clique em um bloco", f"/admin/offers/bots/{bot}?tab=busca#filtros"):
+        assert text in page, text
+    assert "fnode k-telegram st-warn" in page            # sem token do Telegram
+    r = c.post(f"/admin/offers/bots/{bot}/toggle", data={"csrf_token": _tok(c, f"/admin/offers/bots/{bot}"),
+                                                         "back": "fluxo"})
+    assert "tab=fluxo" in str(r.url)
 
 
 def test_stats_page(panel):  # noqa: F811

@@ -42,7 +42,7 @@ tiktok_transport = None   # testes: httpx.MockTransport para a troca do código
 wa_client_factory = whatsapp.default_client
 telegram_get_me = bot_service.telegram_get_me
 
-TABS = {"geral": "Geral", "telegram": "Telegram", "whatsapp": "WhatsApp", "busca": "Busca e filtros",
+TABS = {"fluxo": "Fluxo", "geral": "Geral", "telegram": "Telegram", "whatsapp": "WhatsApp", "busca": "Busca e filtros",
         "post": "Modelo do post"}
 SAMPLE_POST = post_template.PostData(
     title='Smart TV Philco 43" Roku Tv Hdr10', price=Decimal("1095"), original_price=Decimal("1499"),
@@ -137,17 +137,17 @@ def bot_create(request: Request, name: str = Form(..., max_length=80), _csrf: No
     audit(db, request, admin, "offer_bot_created", bot_id=bot.id, name=bot.name)
     db.commit()
     flash(request, f"Bot “{bot.name}” criado. Agora cadastre o token do Telegram e/ou conecte o WhatsApp.")
-    return redirect(_back(bot.id))
+    return redirect(_back(bot.id, "fluxo"))
 
 
 # --------------------------------------------------------------------------- #
 # Página do bot
 # --------------------------------------------------------------------------- #
 @router.get("/offers/bots/{bot_id}", response_class=HTMLResponse)
-def bot_page(bot_id: int, request: Request, tab: str = "geral", qr: int = 0,
+def bot_page(bot_id: int, request: Request, tab: str = "fluxo", qr: int = 0,
              admin: AdminUser = Depends(current_admin), db: Session = Depends(get_db)):
     bot = _bot(db, bot_id)
-    tab = tab if tab in TABS else "geral"
+    tab = tab if tab in TABS else "fluxo"
     cfg = bot_service.config_for(db, bot)
     values = offer_config.merged(bot.config)
     ctx = {"bot": bot, "cfg": cfg, "values": values, "tab": tab, "tabs": TABS,
@@ -157,7 +157,11 @@ def bot_page(bot_id: int, request: Request, tab: str = "geral", qr: int = 0,
            "credentials_ok": cfg.sources_ready, "test_results": request.session.pop("offers_test", None),
            "other_bots": db.scalars(select(OfferBot).where(OfferBot.id != bot.id).order_by(OfferBot.id)).all(),
            "copy_groups": {k: label for k, (label, _) in bot_service.COPY_GROUPS.items()}}
-    if tab == "telegram":
+    if tab == "fluxo":
+        from offers import flow
+
+        ctx["flow"] = flow.build(bot, cfg, current_plan(db), values)
+    elif tab == "telegram":
         known = {t.target_id for t in bot.targets if t.channel == TargetChannel.TELEGRAM}
         ctx["seen_chats"] = [c for c in (bot.state or {}).get("seen_chats", []) if str(c.get("id")) not in known]
     elif tab == "whatsapp":
@@ -207,7 +211,7 @@ def bot_copy(bot_id: int, request: Request, source_id: int = Form(...), groups: 
 def bot_toggle(bot_id: int, request: Request, back: str = Form(""), _csrf: None = Depends(verify_csrf),
                admin: AdminUser = Depends(require_superuser), db: Session = Depends(get_db)):
     bot = _bot(db, bot_id, lock=True)
-    dest = "/admin/offers/bots" if back == "central" else _back(bot_id)
+    dest = "/admin/offers/bots" if back == "central" else _back(bot_id, "fluxo" if back == "fluxo" else "geral")
     if not bot.is_active and not any(t.is_active for t in bot.targets):
         flash(request, "Antes de ligar, cadastre pelo menos um destino (canal do Telegram ou grupo do WhatsApp).",
               "error")
@@ -469,12 +473,12 @@ def _test_stores(cfg, ml: bool, shop: bool, amz: bool = False, tt: bool = False)
 
 
 @router.post("/offers/bots/{bot_id}/test")
-def bot_test(bot_id: int, request: Request, _csrf: None = Depends(verify_csrf),
+def bot_test(bot_id: int, request: Request, back: str = Form(""), _csrf: None = Depends(verify_csrf),
              admin: AdminUser = Depends(require_superuser), db: Session = Depends(get_db)):
     cfg = bot_service.config_for(db, _bot(db, bot_id))
     request.session["offers_test"] = _test_stores(cfg, cfg.use_mercadolivre, cfg.use_shopee, cfg.use_amazon,
                                                   cfg.use_tiktok)
-    return redirect(_back(bot_id))
+    return redirect(_back(bot_id, "fluxo" if back == "fluxo" else "geral"))
 
 
 @router.post("/offers/bots/{bot_id}/run")

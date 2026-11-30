@@ -14,6 +14,9 @@
   {% for key, label in tabs.items() %}<a href="?tab={{ key }}" class="{{ 'on' if tab == key }}">{{ label }}</a>{% endfor %}
 </div>
 
+{% if tab == 'fluxo' %}
+{% include "admin/_bot_flow.html" %}
+{% else %}
 <div class="layout-2col">
 <div>
 {# ======================================================== GERAL #}
@@ -252,7 +255,7 @@
 {% elif tab == 'busca' %}
   <form method="post" action="{{ base }}/search" class="form">{{ csrf() }}
     <section class="card">
-      <h2 class="mb-3">Lojas</h2>
+      <h2 class="mb-3" id="lojas">Lojas</h2>
       <p class="hint mb-3">De onde este bot busca ofertas. As contas ficam em <a href="/admin/offers/settings">Lojas e APIs</a>.</p>
       <div class="pills">
         <label class="pill"><input type="checkbox" name="src_mercadolivre" value="1" {{ 'checked' if cfg.use_mercadolivre }}><span>Mercado Livre{% if not cfg.credentials_ok %} <small>· sem credenciais</small>{% endif %}</span></label>
@@ -262,7 +265,7 @@
       </div>
     </section>
     <section class="card">
-      <h2 class="mb-3">Publicação</h2>
+      <h2 class="mb-3" id="publicacao">Publicação</h2>
       <div class="grid4">
         <label>Modo {{ help('Automático: o bot escolhe as melhores ofertas e publica sozinho. Manual: as ofertas ficam em “Aguardando” até você clicar em Publicar.') }}
           <select name="mode">
@@ -277,7 +280,7 @@
       </div>
     </section>
     <section class="card">
-      <h2 class="mb-3">Filtros</h2>
+      <h2 class="mb-3" id="filtros">Filtros</h2>
       <div class="grid4">
         <label>Desconto mínimo <small>%</small> {{ help('Só entram ofertas com pelo menos esse desconto.') }}<input name="min_discount" value="{{ cfg.min_discount }}" inputmode="numeric"></label>
         <label>Preço mínimo <small>R$ · 0 = sem limite</small><input name="min_price" value="{{ values.min_price }}" inputmode="decimal"></label>
@@ -413,4 +416,5 @@
   </section>
 </aside>
 </div>
+{% endif %}
 {% endblock %}

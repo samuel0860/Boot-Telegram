@@ -1,0 +1,79 @@
+{#- Aba "Fluxo" do bot: as etapas como blocos ligados (estilo editor de automação). -#}
+{%- macro fnode(n, stores=None) -%}
+<a class="fnode k-{{ n.key }} st-{{ n.status }}" href="{{ n.href }}" aria-label="{{ n.title }}: {{ n.subtitle }}. Configurar">
+  <span class="fnode-box">{{ icon(n.icon) }}
+    <span class="fnode-badge" aria-hidden="true">{% if n.status == 'ok' %}{{ icon('check') }}{% elif n.status == 'warn' %}!{% elif n.status == 'lock' %}{{ icon('lock') }}{% endif %}</span>
+    {% if n.key == 'gatilho' %}<span class="fnode-bolt" aria-hidden="true">{{ icon('zap') }}</span>{% endif %}
+  </span>
+  <span class="fnode-label"><b>{{ n.title }}</b><small>{{ n.subtitle }}</small></span>
+  <span class="fnode-pop" role="tooltip">
+    {% for l in n.lines %}<span>{{ l }}</span>{% endfor %}
+    {% if n.hint %}<em>{{ n.hint }}</em>{% endif %}
+    <strong>Clique para configurar</strong>
+  </span>
+  {% if stores %}
+  <span class="fnode-subs">
+    {% for s in stores %}<span class="fsub fs-{{ s.key }} {{ 'on' if s.on else 'off' }} {{ 'missing' if s.on and not s.ready }}" title="{{ s.name }}{{ '' if s.on else ' (desligada)' }}"><i>{{ s.short }}</i><em>{{ s.label }}</em></span>{% endfor %}
+  </span>
+  {% endif %}
+</a>
+{%- endmacro -%}
+
+<section class="flow-shell">
+  <div class="flow-toolbar">
+    {% if admin.is_superuser %}
+    <form method="post" action="{{ base }}/toggle" class="flow-switch-form">{{ csrf() }}<input type="hidden" name="back" value="fluxo">
+      <button class="flow-switch {{ 'on' if bot.is_active }}" role="switch" aria-checked="{{ 'true' if bot.is_active else 'false' }}"
+        title="{{ 'Desligar o bot' if bot.is_active else 'Ligar o bot' }}"><span class="knob"></span></button>
+    </form>
+    {% endif %}
+    <div class="flow-state">
+      <b>{% if flow.running %}Rodando{% elif bot.is_active %}Ligado, mas falta configurar{% else %}Desligado{% endif %}</b>
+      <small>{% if flow.running %}busca a cada {{ cfg.interval_minutes }} min e publica sozinho{% elif not flow.ready %}complete os blocos com “!”{% else %}ligue para começar a publicar{% endif %}</small>
+    </div>
+    <div class="flow-actions">
+      {% if admin.is_superuser %}
+      <form method="post" action="{{ base }}/test">{{ csrf() }}<input type="hidden" name="back" value="fluxo">
+        <button class="btn btn-sm btn-secondary" data-loading="Testando...">{{ icon('plug') }}Testar lojas</button></form>
+      <form method="post" action="{{ base }}/run" data-confirm="Buscar ofertas agora? Pode levar até 1 minuto.">{{ csrf() }}
+        <button class="btn btn-sm" data-loading="Buscando...">{{ icon('search') }}Buscar agora</button></form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="flow-canvas {{ 'running' if flow.running }}">
+    <div class="flow-row">
+      {% for n in flow.chain %}
+        {{ fnode(n, flow.stores if n.key == 'lojas' else None) }}
+        {% if not loop.last %}<span class="flow-edge" aria-hidden="true"><i></i></span>{% endif %}
+      {% endfor %}
+      <svg class="flow-fork" viewBox="0 0 70 272" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 116 C35 116 35 38 70 38"></path><path d="M0 116 C35 116 35 194 70 194"></path></svg>
+      <span class="flow-split" aria-hidden="true">envia para</span>
+      <div class="flow-outputs">{% for n in flow.outputs %}{{ fnode(n) }}{% endfor %}</div>
+    </div>
+    <p class="flow-tip">{{ icon('info') }}Clique em um bloco para configurar aquela etapa.</p>
+  </div>
+
+  {% if flow.problems %}
+  <div class="alert alert-warn">{{ icon('alert') }}<span><b>Falta configurar:</b>
+    {% for n in flow.problems %}<a href="{{ n.href }}">{{ n.title }}</a>{% if n.hint %} — {{ n.hint }}{% endif %}{{ ', ' if not loop.last }}{% endfor %}</span></div>
+  {% endif %}
+
+  {% if test_results %}
+  <div class="card test-results">
+    {% for t in test_results %}
+    <div class="test-row {{ 'ok' if t.ok else 'fail' }}">{{ icon('check' if t.ok else 'x') }}
+      <div><b>{{ t.step }}</b><small class="hint">{{ t.detail }}</small></div></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="flow-runs">
+    <div class="mini-card"><span class="mini-ic tone-indigo">{{ icon('send') }}</span><div><b>{{ stats.posted_24h }}</b><small>publicadas no Telegram em 24h</small></div></div>
+    <div class="mini-card"><span class="mini-ic tone-green">{{ icon('phone') }}</span><div><b>{{ stats.wa_24h }}</b><small>enviadas no WhatsApp em 24h</small></div></div>
+    <a class="mini-card" href="/admin/offers?bot={{ bot.id }}&status=queued"><span class="mini-ic tone-amber">{{ icon('clock') }}</span><div><b>{{ stats.queued }}</b><small>na fila para sair</small></div></a>
+    <a class="mini-card" href="/admin/offers?bot={{ bot.id }}&status=new"><span class="mini-ic tone-coral">{{ icon('tag') }}</span><div><b>{{ stats.new }}</b><small>aguardando aprovação</small></div></a>
+  </div>
+  {% if last.summary %}<p class="hint mt-3">{{ icon('search') }} <b>Última busca:</b> {{ last.summary }}</p>{% endif %}
+</section>
