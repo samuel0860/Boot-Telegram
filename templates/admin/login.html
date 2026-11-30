@@ -8,22 +8,21 @@
   <div class="auth-pitch">
     <h2>Suas vendas e ofertas,<br><em>num só painel.</em></h2>
     <p>Acompanhe pedidos, pagamentos PIX e os bots de ofertas do Telegram e do WhatsApp em tempo real.</p>
-    <ul class="auth-features">
-      <li><span class="auth-feature-ic">{{ icon('cart') }}</span>
-        <span><b>Vendas automáticas</b>Pagamento PIX confirmado e acesso liberado na hora.</span></li>
-      <li><span class="auth-feature-ic">{{ icon('megaphone') }}</span>
-        <span><b>Bots de ofertas</b>Shopee, Mercado Livre, Amazon e TikTok Shop publicados nos seus grupos.</span></li>
-      <li><span class="auth-feature-ic">{{ icon('shield') }}</span>
-        <span><b>Acesso protegido</b>Senha forte, verificação em duas etapas e histórico de ações.</span></li>
-    </ul>
+    <div class="auth-tiles">
+      <div class="auth-tile tone-violet">{{ icon('megaphone') }}<div><b>Bots de ofertas</b><span>Achados publicados sozinhos nos seus grupos.</span></div></div>
+      <div class="auth-tile tone-coral">{{ icon('cart') }}<div><b>Vendas no PIX</b><span>Pagamento confirmado e acesso liberado na hora.</span></div></div>
+      <div class="auth-tile tone-green">{{ icon('wallet') }}<div><b>Financeiro</b><span>Comissões e vendas num lugar só.</span></div></div>
+    </div>
+    <div class="auth-stores">Funciona com <i>Shopee</i><i>Mercado Livre</i><i>Amazon</i><i>TikTok Shop</i></div>
   </div>
 
   <div class="auth-copy">{{ app_name }} · Área restrita</div>
 </section>
 
 <section class="auth-panel">
+  <div class="auth-mobile-head"><span class="brand-mark">{{ icon('zap') }}</span>{{ app_name }}</div>
   <div class="auth-card">
-    <div class="auth-logo"><span class="brand-mark">{{ icon('zap') }}</span>{{ app_name }}</div>
+    <span class="brand-mark top">{{ icon('zap') }}</span>
 
     {% for f in flashes %}
       <div class="alert alert-{{ f.kind }}">{{ icon('check' if f.kind == 'ok' else 'alert') }}<span>{{ f.message }}</span></div>
@@ -45,7 +44,7 @@
       Perdeu o celular? No servidor, rode <code>make reset-2fa u=usuario</code>.</p>
     {% else %}
     <h1>Bem-vindo de volta</h1>
-    <p class="subtitle">Entre com seu usuário de administrador para continuar.</p>
+    <p class="subtitle">Entre no {{ app_name }} para ver seus bots, ofertas e ganhos.</p>
     {% if error %}<div class="alert alert-error">{{ icon('alert') }}<span>{{ error }}</span></div>{% endif %}
     <form method="post" action="/admin/login" class="form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
