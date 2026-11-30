@@ -57,7 +57,7 @@ def err(status: int, message: str, code: str) -> HTTPException:
 # Login
 # --------------------------------------------------------------------------- #
 class LoginIn(BaseModel):
-    username: str = Field(max_length=64)
+    username: str = Field(max_length=255, description="E-mail (ou nome de usuário de acessos antigos)")
     password: str = Field(max_length=256)
     code: str | None = Field(None, max_length=12, description="Código do autenticador, se o 2FA estiver ligado")
     device: str = Field("Aplicativo", max_length=120, description="Nome do aparelho (ex.: “iPhone de Ana”)")

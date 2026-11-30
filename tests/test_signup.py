@@ -50,7 +50,7 @@ def test_web_signup_creates_free_account_and_logs_in():
         assert "pelo menos 10" in bad
         r = c.post("/admin/signup", data={**_form(), "csrf_token": tok})
         assert str(r.url).endswith("/admin/offers/bots") and "Conta criada" in r.text
-        assert "Plano <b>Grátis</b>: 0 de 3 posts hoje" in r.text       # aviso do plano
+        assert "Plano Grátis · 0 de 3 posts hoje" in r.text and "Ver planos" in r.text      # aviso do plano
         acc = _account("ana@email.com")
         assert acc.plan == "gratis" and acc.phone == "+5511912345678" and acc.document_kind == "cpf"
         assert "52998224725" not in acc.document_enc
@@ -59,6 +59,13 @@ def test_web_signup_creates_free_account_and_logs_in():
                              execution_options={ALL_ACCOUNTS: True})
             assert admin.is_superuser and admin.terms_version == "2026-12-01" and admin.terms_ip
         assert "Meu plano" in c.get("/admin/billing").text
+
+    with app_client() as c:   # entra com o e-mail
+        page = c.get("/admin/login").text
+        assert ">E-mail</label>" in page and "seu usuário" not in page
+        r = c.post("/admin/login", data={"username": "ANA@email.com", "password": PASSWORD,
+                                         "csrf_token": _csrf(c, "/admin/login")})
+        assert str(r.url).endswith("/admin/")
 
     with app_client() as c:   # mesmo e-mail ou mesmo CPF: não cria outra conta grátis
         tok = _csrf(c, "/admin/signup")

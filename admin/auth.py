@@ -99,14 +99,17 @@ def authenticate(session: Session, username: str, password: str, ip: str | None)
     username = username.strip().lower()
     if ip_blocked(session, ip):
         return None, TOO_MANY
+    # entra com o e-mail (clientes) ou com o nome de usuário (acessos antigos, ex.: "admin")
     admin = session.scalar(
         select(AdminUser).where(func.lower(AdminUser.username) == username).with_for_update()
+    ) or session.scalar(
+        select(AdminUser).where(func.lower(AdminUser.email) == username).with_for_update()
     )
     if admin is None:
         verify_password(_DUMMY_HASH, password)
         register_failure(session, None, ip, "admin_login_failed", username=username[:64])
         session.commit()
-        return None, "Usuário ou senha inválidos."
+        return None, "E-mail ou senha inválidos."
 
     now = utcnow()
     if admin.locked_until and admin.locked_until > now:
@@ -119,7 +122,7 @@ def authenticate(session: Session, username: str, password: str, ip: str | None)
     if not admin.is_active or not verify_password(admin.password_hash, password):
         register_failure(session, admin, ip, "admin_login_failed")
         session.commit()
-        return None, "Usuário ou senha inválidos."
+        return None, "E-mail ou senha inválidos."
 
     account = session.get(Account, admin.account_id)
     if account is None or not account.is_active:

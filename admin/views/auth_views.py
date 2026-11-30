@@ -48,7 +48,7 @@ def login_page(request: Request):
 @router.post("/login")
 def login_submit(
     request: Request,
-    username: str = Form(..., max_length=64),
+    username: str = Form(..., max_length=255),
     password: str = Form(..., max_length=256),
     _csrf: None = Depends(verify_csrf),
     db: Session = Depends(get_db),
