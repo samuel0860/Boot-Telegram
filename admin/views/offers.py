@@ -13,8 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from admin.auth import client_ip, current_admin, require_superuser, verify_csrf
-from admin.common import audit, current_plan, flash, paginate, redirect, render, valid_affiliate
-from config import settings
+from admin.common import audit, current_plan, flash, paginate, redirect, render, sales_username, valid_affiliate
 from core import alert_service, settings_service
 from core.alert_service import OFFERS_HEARTBEAT
 from core.audit import utcnow
@@ -87,7 +86,7 @@ def bots_list(request: Request, admin: AdminUser = Depends(current_admin), db: S
                   credentials_ok=bool((values.get("ml_app_id") and values.get("ml_secret_key"))
                                       or (values.get("shopee_app_id") and values.get("shopee_secret"))
                                       or (values.get("amazon_credential_id") and values.get("amazon_secret"))),
-                  sales_bot=settings.telegram_bot_username)
+                  sales_bot=sales_username(db))
 
 
 @router.post("/offers/bots/pause-all")
@@ -859,7 +858,7 @@ def offers_settings(request: Request, admin: AdminUser = Depends(current_admin),
                   tiktok_callback=str(request.base_url).rstrip("/") + "/admin/offers/tiktok/callback",
                   test_results=request.session.pop("offers_test", None),
                   worker_online=alert_service.bot_online(values, key=OFFERS_HEARTBEAT),
-                  sales_bot=settings.telegram_bot_username)
+                  sales_bot=sales_username(db))
 
 
 @router.post("/offers/settings")

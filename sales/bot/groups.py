@@ -12,7 +12,7 @@ from telegram.ext import (
     ContextTypes,
 )
 
-from config import settings
+from core import alert_service
 from database import session_scope
 from sales import access_service, telegram_service, user_service
 from sales.bot.common import run_db
@@ -40,7 +40,7 @@ async def on_chat_member(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         return
     member = cmu.new_chat_member.user
     chat_id = cmu.chat.id
-    if member.is_bot or member.id in settings.admin_telegram_ids:
+    if member.is_bot or member.id in await run_db(alert_service.admin_ids):
         return
     if cmu.new_chat_member.status in (ChatMemberStatus.ADMINISTRATOR, ChatMemberStatus.OWNER):
         return

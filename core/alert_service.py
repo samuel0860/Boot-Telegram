@@ -45,7 +45,11 @@ def admin_ids(values: dict[str, str] | None = None) -> set[int]:
     if values is None:
         with session_scope() as session:
             values = settings_service.get_all(session)
-    return set(settings.admin_telegram_ids) | linked_admin_ids(values)
+    from core import tenancy
+
+    # ADMIN_TELEGRAM_IDS do .env é da conta principal; os clientes vinculam o próprio Telegram no painel
+    env_ids = set(settings.admin_telegram_ids) if tenancy.account_or_primary() == tenancy.PRIMARY_ACCOUNT_ID else set()
+    return env_ids | linked_admin_ids(values)
 
 
 def create_link_code(admin_user_id: int) -> str:
@@ -94,7 +98,8 @@ def unlink_admin(telegram_id: int, admin_user_id: int | None) -> None:
 # --------------------------------------------------------------------------- #
 # Sinal de vida de cada processo
 # --------------------------------------------------------------------------- #
-SALES_HEARTBEAT = "bot_heartbeat_at"
+SALES_PROCESS_HEARTBEAT = "bot_heartbeat_at"   # plataforma: o processo do módulo de vendas está vivo
+SALES_HEARTBEAT = "sales_heartbeat_at"   # por conta: cada cliente tem o seu bot de vendas
 OFFERS_HEARTBEAT = "offers_heartbeat_at"
 
 
@@ -112,9 +117,10 @@ def bot_online(values: dict[str, str], now: datetime | None = None, key: str = S
 
 
 def sales_bot_id() -> int | None:
-    """ID do bot de vendas (é a parte antes do ':' no token) — sem chamar a API."""
-    head = (settings.telegram_bot_token or "").split(":", 1)[0]
-    return int(head) if head.isdigit() else None
+    """ID do bot de vendas da conta da vez (é a parte antes do ':' no token) — sem chamar a API."""
+    from sales import account_config
+
+    return account_config.current().bot_id
 
 
 # --------------------------------------------------------------------------- #

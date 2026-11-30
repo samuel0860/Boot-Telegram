@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from admin.auth import current_admin, require_superuser, verify_csrf
-from admin.common import TZ, audit, flash, redirect, render
+from admin.common import TZ, audit, flash, redirect, render, sales_username
 from config import settings
 from database import get_db
 from models import AdminUser, Coupon, Order, OrderStatus, Plan
@@ -32,7 +32,7 @@ def coupons_list(request: Request, admin: AdminUser = Depends(current_admin), db
         .group_by(Order.coupon_id)).all())
     plans = db.scalars(select(Plan).order_by(Plan.sort_order, Plan.price)).all()
     return render(request, "admin/coupons.html", admin, coupons=coupons, uses=uses, revenue=revenue, plans=plans,
-                  bot_username=settings.telegram_bot_username, start_param=settings.telegram_start_param or "bot")
+                  bot_username=sales_username(db), start_param=settings.telegram_start_param or "bot")
 
 
 @router.post("/coupons/create")

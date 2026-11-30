@@ -81,7 +81,7 @@ def _daily_limit_reached(session, bot: OfferBot, now) -> bool:
     from models import Account
 
     account = session.get(Account, bot.account_id)
-    plan = plans.spec(account.plan if account else None)
+    plan = plans.for_account(account)
     if account is None or account.is_platform or plan.daily_posts is None:
         return False
     q = plans.quota(session, plan, now, bot.account_id)

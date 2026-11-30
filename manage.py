@@ -159,7 +159,8 @@ def cmd_bot_health(args) -> None:
     from core import alert_service, settings_service
     from database import session_scope
 
-    key = alert_service.OFFERS_HEARTBEAT if args.module == "offers" else alert_service.SALES_HEARTBEAT
+    # vendas: sinal de vida do PROCESSO (ele roda o bot de todas as contas), não o de um bot só
+    key = alert_service.OFFERS_HEARTBEAT if args.module == "offers" else alert_service.SALES_PROCESS_HEARTBEAT
     try:
         with session_scope() as session:
             values = settings_service.get_all(session)

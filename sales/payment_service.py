@@ -38,7 +38,7 @@ from models import (
     WebhookEvent,
     WebhookStatus,
 )
-from sales import access_service, sales_service
+from sales import access_service, account_config, sales_service
 from sales.access_service import log_event, utcnow
 from sales.payments import (
     MERCADOPAGO,
@@ -188,7 +188,7 @@ def create_pix_checkout(telegram_id: int, plan_id: int, client: PaymentClient,
             payer_email=f"tg{telegram_id}@{settings.payer_email_domain}",
             payer_first_name=payer_name,
             expires_at=expires_at,
-            notification_url=settings.webhook_url,
+            notification_url=account_config.current().webhook_url or None,
         )
     except PaymentProviderError as exc:
         with session_scope() as session:
@@ -454,11 +454,12 @@ def handle_mercadopago_webhook(
 
     # 1) Autentica ANTES de gravar qualquer coisa: requisições sem assinatura
     #    válida não criam linhas no banco (evita encher webhook_events de lixo).
-    if not settings.mp_webhook_secret:
-        logger.error("Webhook recebido mas MP_WEBHOOK_SECRET não está configurado")
+    secret = account_config.current().mp_webhook_secret      # a conta da vez é a dona do endereço do aviso
+    if not secret:
+        logger.error("Webhook recebido mas a assinatura secreta do Mercado Pago não está configurada nesta conta")
         return WebhookResponse(503, "webhook not configured")
     if not verify_mercadopago_signature(
-        x_signature=x_signature, x_request_id=x_request_id, data_id=data_id, secret=settings.mp_webhook_secret
+        x_signature=x_signature, x_request_id=x_request_id, data_id=data_id, secret=secret
     ):
         logger.warning("Webhook com assinatura inválida (request-id=%s)", (x_request_id or "")[:64])
         return WebhookResponse(401, "invalid signature")

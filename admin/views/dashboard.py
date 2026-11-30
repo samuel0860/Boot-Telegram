@@ -12,7 +12,6 @@ from admin.auth import (
     current_admin,
 )
 from admin.common import render
-from config import settings
 from core import alert_service, settings_service
 from core.audit import utcnow
 from database import get_db
@@ -70,6 +69,9 @@ def dashboard(request: Request, admin: AdminUser = Depends(current_admin), db: S
         select(Order).options(selectinload(Order.user), selectinload(Order.plan)).order_by(Order.id.desc()).limit(10)
     ).all()
     values = settings_service.get_all(db)
+    from sales import account_config
+
+    sales_cfg = account_config.for_account(db)
     active_plans = db.scalar(select(func.count(Plan.id)).where(Plan.is_active.is_(True)))
     active_products = db.scalar(select(func.count(Product.id)).where(Product.is_active.is_(True)))
     sales_on = alert_service.bot_online(values)
@@ -94,18 +96,24 @@ def dashboard(request: Request, admin: AdminUser = Depends(current_admin), db: S
     setup = [
         (linked, "Vincular o seu Telegram", "Receba alertas e o resumo diário.", "/admin/account", "Vincular", False,
          "geral"),
-        (sales_on, "Bot de vendas no ar", "O bot responde ao /start e executa as tarefas automáticas.",
-         None, None, False, "vendas"),
+        (sales_on, "Bot de vendas no ar", "Cadastre o token do seu bot de vendas: ele responde ao /start e vende.",
+         "/admin/sales-bot", "Configurar", False, "vendas"),
         (active_plans > 0 and active_products > 0, "Planos e conteúdos",
          "Cadastre o que você vende e o conteúdo liberado após o pagamento.", "/admin/plans", "Ver planos", False,
          "vendas"),
-        (settings.payments_configured, f"Pagamentos ({settings.payment_gateway_label})",
-         "Credenciais do gateway no .env para o bot gerar cobranças.", None, None, False, "vendas"),
+        (sales_cfg.payments_ready, "Pagamentos (Mercado Pago)",
+         "Access Token do seu Mercado Pago para o bot gerar o PIX.", "/admin/sales-bot", "Configurar", False,
+         "vendas"),
         (ml_ok, "Lojas (Mercado Livre / Shopee)", "Credenciais das APIs de afiliado, usadas por todos os bots.",
          "/admin/offers/settings", "Configurar", True, "ofertas"),
         (offers["active"] > 0, "Primeiro bot de ofertas ligado",
          "Token do Telegram e/ou WhatsApp, destinos e filtros.", "/admin/offers/bots", "Configurar", True, "ofertas"),
     ]
+    from admin.common import current_account, current_plan
+
+    acct = current_account(db)
+    if not (acct and (acct.is_platform or current_plan(db).sales_bot)):
+        setup = [step for step in setup if step[6] != "vendas"]     # plano sem bot de vendas
     from admin.views.offers import shopee_report_for, shopee_summary
 
     report = shopee_report_for(db)
@@ -117,7 +125,7 @@ def dashboard(request: Request, admin: AdminUser = Depends(current_admin), db: S
     fin = finance.build(db, report.rows if report is not None and report.available else None, "30", now,
                         chart_size=(640, 300))
     return render(request, "admin/dashboard.html", admin, stats=stats, recent=recent, shopee=shopee, fin=fin,
-                  payments_configured=settings.payments_configured, gateway=settings.payment_gateway_label,
-                  webhook_configured=bool(settings.mp_webhook_secret),
+                  payments_configured=sales_cfg.payments_ready, gateway="Mercado Pago",
+                  webhook_configured=sales_cfg.webhook_ready,
                   setup=setup, setup_done=sum(1 for s in setup if s[0]), sales_online=sales_on,
                   offers_online=offers_on, offers=offers)

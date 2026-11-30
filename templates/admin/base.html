@@ -53,6 +53,10 @@
             <small>{% if nav_sales and nav_sales.username %}@{{ nav_sales.username }}{% else %}produtos próprios{% endif %}</small></span>
           <span class="live {{ 'on' if nav_sales and nav_sales.online }}" title="{{ 'Bot de vendas online' if nav_sales and nav_sales.online else 'Bot de vendas sem sinal' }}"></span>
         </div>
+        {% if nav_account and not nav_account.sales %}
+          <a href="/admin/sales-bot" class="nav-link">{{ icon('lock') }}<span>Vender pelo Telegram</span><small class="nav-pro">Pro</small></a>
+        {% else %}
+        {{ navlink('/admin/sales-bot', 'sliders', 'Configurar bot', '/admin/sales-bot') }}
         {% call navgroup('vendas', 'dollar', 'Vendas', ['/admin/orders', '/admin/payments', '/admin/subscriptions', '/admin/users', '/admin/funnel', '/admin/coupons']) %}
           {{ navlink('/admin/orders', 'inbox', 'Pedidos', '/admin/orders') }}
           {{ navlink('/admin/payments', 'card', 'Transações', '/admin/payments') }}
@@ -66,6 +70,7 @@
           {{ navlink('/admin/products', 'file', 'Conteúdos', '/admin/products') }}
           {{ navlink('/admin/categories', 'folder', 'Categorias', '/admin/categories') }}
         {% endcall %}
+        {% endif %}
       </div>
 
       {#- ================= MÓDULO 2: PROMOÇÕES (AFILIADOS) ================= -#}

@@ -86,7 +86,9 @@ def _bot_health(module: str = "sales") -> int:
 
 def test_bot_health_command():
     assert _bot_health() != 0                     # nunca deu sinal de vida
-    alert_service.heartbeat()
+    alert_service.heartbeat()                     # sinal de UM bot de vendas não basta: vale o do processo
+    assert _bot_health() != 0
+    alert_service.heartbeat(alert_service.SALES_PROCESS_HEARTBEAT)
     assert _bot_health() == 0
     assert _bot_health("offers") != 0             # cada processo tem o próprio sinal de vida
     alert_service.heartbeat(alert_service.OFFERS_HEARTBEAT)

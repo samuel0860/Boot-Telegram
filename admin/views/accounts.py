@@ -17,7 +17,7 @@ from admin.auth import (
     verify_csrf,
     verify_password,
 )
-from admin.common import audit, flash, redirect, render
+from admin.common import audit, flash, redirect, render, sales_username
 from config import settings
 from core import alert_service, api_tokens, lgpd, settings_service
 from database import get_db
@@ -116,7 +116,7 @@ def account(request: Request, admin: AdminUser = Depends(current_admin), db: Ses
                   linked_ids=sorted(alert_service.linked_admin_ids(values)),
                   env_ids=sorted(settings.admin_telegram_ids),
                   link_code=alert_service.current_link_code(values),
-                  bot_username=settings.telegram_bot_username,
+                  bot_username=sales_username(db),
                   alerts_enabled=values.get("alerts_enabled") == "1",
                   summary_hour=values.get("daily_summary_hour") or "21",
                   totp_setup=_totp_setup_context(request, admin),

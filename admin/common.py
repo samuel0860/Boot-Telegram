@@ -63,6 +63,13 @@ def current_account(db):
     return db.get(Account, tenancy.account_or_primary())
 
 
+def sales_username(db) -> str:
+    """@ do bot de vendas da conta da vez (vazio se ela ainda não cadastrou)."""
+    from sales import account_config
+
+    return account_config.for_account(db).bot_username
+
+
 def current_plan(db):
     from core import plans
 
@@ -86,6 +93,7 @@ def nav_context(admin: AdminUser | None = None) -> dict[str, Any]:
     from core import alert_service, plans, settings_service, tenancy
     from database import session_scope
     from models import Account, OfferBot
+    from sales import account_config
 
     try:
         with session_scope() as session:
@@ -97,8 +105,8 @@ def nav_context(admin: AdminUser | None = None) -> dict[str, Any]:
                 "id": account_id, "name": account.name if account else "", "plan": plan.name,
                 "platform_admin": bool(own and own.is_platform),
                 "acting": admin is not None and account_id != admin.account_id,
-                # o bot de vendas ainda é um só (o da conta principal); por cliente vem numa etapa seguinte
-                "sales": account_id == tenancy.PRIMARY_ACCOUNT_ID,
+                # bot de vendas: cada conta tem o seu (planos com bot de vendas, ou a conta principal)
+                "sales": bool(account and (account.is_platform or plan.sales_bot)),
             }
             nav_plan = None
             if account is not None and not account.is_platform and plan.daily_posts is not None:
@@ -114,7 +122,7 @@ def nav_context(admin: AdminUser | None = None) -> dict[str, Any]:
             "nav_account": nav_account,
             "nav_plan": nav_plan,
             "nav_sales": {
-                "username": settings.telegram_bot_username if nav_account["sales"] else "",
+                "username": account_config.from_values(values, account_id).bot_username if nav_account["sales"] else "",
                 "online": alert_service.bot_online(values),
             },
             "nav_offers": {

@@ -23,7 +23,7 @@ from models import AppSetting, PlatformSetting
 logger = logging.getLogger(__name__)
 
 SECRET_KEYS = {"ml_secret_key", "shopee_secret", "amazon_secret", "tiktok_app_secret", "tiktok_access_token",
-               "tiktok_refresh_token"}
+               "tiktok_refresh_token", "sales_bot_token", "mp_access_token", "mp_webhook_secret"}
 # Valores da PLATAFORMA (fora das contas): sinal de vida dos processos
 PLATFORM_KEYS = {"offers_heartbeat_at", "bot_heartbeat_at"}
 
@@ -56,6 +56,14 @@ DEFAULTS: dict[str, str] = {
     "offers_heartbeat_at": "",
     # MÓDULO DE VENDAS
     "bot_heartbeat_at": "",
+    # Bot de vendas de cada conta (sales/account_config.py)
+    "sales_bot_token": "",
+    "sales_bot_id": "",
+    "sales_bot_username": "",
+    "sales_support_contact": "",
+    "mp_access_token": "",
+    "mp_webhook_secret": "",
+    "sales_heartbeat_at": "",
     # Administradores no Telegram / alertas (compartilhado)
     "tg_admin_ids": "[]",                 # JSON: IDs vinculados pelo painel
     "tg_link_code": "",                   # JSON: código temporário de vínculo

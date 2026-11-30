@@ -275,7 +275,7 @@ def _plan_allows_whatsapp(bot_id: int) -> bool:
     with session_scope() as session:
         bot = session.get(OfferBot, bot_id)
         account = session.get(Account, bot.account_id) if bot else None
-        return bool(account and (account.is_platform or plans.spec(account.plan).whatsapp))
+        return bool(account and (account.is_platform or plans.for_account(account).whatsapp))
 
 
 def claim_next(bot_id: int) -> tuple[WaJob | None, str]:

@@ -109,13 +109,18 @@ def telegram_get_me(token: str, transport: httpx.BaseTransport | None = None) ->
 
 
 def set_token(session: Session, bot: OfferBot, token: str, me: TelegramIdentity) -> None:
-    from core import alert_service
+    from core.tenancy import ALL_ACCOUNTS
+    from sales import account_config
 
-    if alert_service.sales_bot_id() == me.id:
-        raise BotError("Esse é o token do bot de VENDAS. Crie um bot novo no @BotFather só para ofertas.")
-    other = session.scalar(select(OfferBot).where(OfferBot.telegram_id == me.id, OfferBot.id != bot.id))
+    if account_config.owner_of_bot_id(session, me.id) is not None:
+        raise BotError("Esse é o token de um bot de VENDAS. Crie um bot novo no @BotFather só para ofertas.")
+    # o mesmo bot não pode rodar em dois lugares (nem em contas diferentes): o Telegram só entrega a um
+    other = session.scalar(select(OfferBot).where(OfferBot.telegram_id == me.id, OfferBot.id != bot.id),
+                           execution_options={ALL_ACCOUNTS: True})
     if other:
-        raise BotError(f"Esse token já está no bot de ofertas “{other.name}”.")
+        same = other.account_id == bot.account_id
+        raise BotError(f"Esse token já está no bot de ofertas “{other.name}”." if same
+                       else "Esse token já está em uso em outra conta. Crie um bot novo no @BotFather.")
     bot.telegram_token = encrypt(token)
     bot.telegram_id = me.id
     bot.telegram_username = me.username

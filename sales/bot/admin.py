@@ -14,8 +14,8 @@ from telegram.ext import (
 
 from config import settings
 from core import alert_service
+from sales import account_config, texts
 from sales import alerts as sales_alerts
-from sales import texts
 from sales.bot.common import run_db
 from sales.bot.sales import fallback_text
 
@@ -26,14 +26,18 @@ logger = logging.getLogger("bot")
 # Ferramentas para administradores
 # (IDs vinculados pelo painel com /vincular, ou em ADMIN_TELEGRAM_IDS no .env)
 # --------------------------------------------------------------------------- #
-_ADMIN_CACHE: dict[str, object] = {"ids": set(), "at": 0.0}
+_ADMIN_CACHE: dict[int, dict] = {}
 
 
 async def get_admin_ids(force: bool = False) -> set[int]:
-    if force or time.monotonic() - float(_ADMIN_CACHE["at"]) > 30:
-        _ADMIN_CACHE["ids"] = await run_db(alert_service.admin_ids)
-        _ADMIN_CACHE["at"] = time.monotonic()
-    return _ADMIN_CACHE["ids"]  # type: ignore[return-value]
+    from core import tenancy
+
+    # um cache por conta: cada cliente tem o próprio bot de vendas e os próprios administradores
+    cache = _ADMIN_CACHE.setdefault(tenancy.account_or_primary(), {"at": 0.0, "ids": set()})
+    if force or time.monotonic() - float(cache["at"]) > 30:
+        cache["ids"] = await run_db(alert_service.admin_ids)
+        cache["at"] = time.monotonic()
+    return cache["ids"]  # type: ignore[return-value]
 
 
 async def is_admin(update: Update) -> bool:
@@ -132,6 +136,7 @@ async def cmd_status(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
     problems = await run_db(sales_alerts.detect_problems)
     lines = ["🩺 <b>Status das vendas</b>\n",
              f"Pagamentos ({settings.payment_gateway_label}): "
-             f"{'🟢 configurado' if settings.payments_configured else '⚪ não configurado'}", ""]
+             f"{'🟢 configurado' if (await run_db(account_config.current)).payments_ready else '⚪ não configurado'}",
+             ""]
     lines += [msg for _, msg in problems] or ["✅ Nenhum problema encontrado."]
     await update.effective_message.reply_text("\n".join(lines), parse_mode=ParseMode.HTML)

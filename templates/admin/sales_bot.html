@@ -1,0 +1,82 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import csrf, page_header, help with context %}
+{% from "admin/_icons.html" import icon with context %}
+{% block title %}Bot de vendas{% endblock %}
+{% block content %}
+{% call page_header('Bot de vendas', 'O seu bot do Telegram que vende planos e conteúdos com PIX e libera o acesso sozinho.') %}{% endcall %}
+
+{% if not allowed %}
+<section class="card upsell-card">
+  <div class="card-header"><div class="card-icon">{{ icon('lock') }}</div>
+    <div><h2>Disponível no plano Pro</h2>
+      <p>Venda seus próprios planos e conteúdos pelo Telegram: o cliente paga no PIX e recebe o acesso na hora,
+        sem você fazer nada. Seu Mercado Pago, seu dinheiro direto na sua conta.</p></div></div>
+  <a class="btn" href="/admin/billing">{{ icon('zap') }}Ver planos</a>
+</section>
+{% else %}
+
+<div class="tiles tiles-3">
+  <div class="tile {{ 'tone-green' if online else ('tone-amber' if cfg.bot_ready else 'tone-indigo') }}"><span class="tile-ic">{{ icon('send') }}</span>
+    <span class="tile-label">Bot do Telegram</span><b>{{ '@' ~ cfg.bot_username if cfg.bot_username else 'não conectado' }}</b>
+    <small>{% if online %}no ar e respondendo{% elif cfg.bot_ready %}ligando… (até 1 minuto){% else %}cadastre o token abaixo{% endif %}</small></div>
+  <div class="tile {{ 'tone-green' if cfg.payments_ready else 'tone-coral' }}"><span class="tile-ic">{{ icon('dollar') }}</span>
+    <span class="tile-label">Mercado Pago</span><b>{{ 'conectado' if cfg.payments_ready else 'falta conectar' }}</b>
+    <small>{{ 'o PIX cai na sua conta' if cfg.payments_ready else 'sem ele o bot não gera PIX' }}</small></div>
+  <div class="tile {{ 'tone-green' if cfg.webhook_ready else 'tone-amber' }}"><span class="tile-ic">{{ icon('zap') }}</span>
+    <span class="tile-label">Aviso de pagamento</span><b>{{ 'ligado' if cfg.webhook_ready else 'falta a assinatura' }}</b>
+    <small>{{ 'libera o acesso na hora' if cfg.webhook_ready else 'sem ele a liberação atrasa até 2 min' }}</small></div>
+</div>
+
+<div class="grid-2-cards">
+<section class="card">
+  <div class="card-header"><div class="card-icon">{{ icon('send') }}</div>
+    <div><h2>1. Bot do Telegram</h2>
+      <p>No Telegram, abra o <b>@BotFather</b>, mande <code>/newbot</code>, escolha o nome e copie o token. Use um bot
+        só para vendas (diferente dos bots de ofertas).</p></div></div>
+  {% if cfg.bot_ready %}
+    <p class="hint mb-3">{{ icon('check') }} Conectado: <a href="https://t.me/{{ cfg.bot_username }}" target="_blank" rel="noopener">@{{ cfg.bot_username }}</a>{% if from_env.token %} (do .env){% endif %}</p>
+  {% endif %}
+  {% if admin.is_superuser %}
+  <form method="post" action="/admin/sales-bot/token" class="row-form">{{ csrf() }}
+    <input name="token" required maxlength="100" placeholder="{{ 'Trocar o token' if cfg.bot_ready else '123456789:ABC...' }}" autocomplete="off">
+    <button class="btn">{{ icon('check') }}{{ 'Trocar' if cfg.bot_ready else 'Conectar' }}</button>
+  </form>
+  {% if cfg.bot_ready and not from_env.token %}
+  <form method="post" action="/admin/sales-bot/token/remove" class="mt-2" data-confirm="Desconectar o bot de vendas? Ele para de responder.">{{ csrf() }}
+    <button class="btn btn-sm btn-ghost-danger">Desconectar</button></form>
+  {% endif %}
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-header"><div class="card-icon">{{ icon('dollar') }}</div>
+    <div><h2>2. Mercado Pago</h2>
+      <p>Em <b>mercadopago.com.br/developers › Suas integrações</b>, crie uma aplicação e copie o <b>Access Token</b>
+        de produção. Depois, em <b>Webhooks</b>, cole o endereço abaixo, marque <b>Pagamentos</b> e copie a
+        <b>assinatura secreta</b>.</p></div></div>
+  <p class="hint">Endereço do aviso (Webhooks):</p>
+  <p class="mb-3"><code class="copy-code">{{ cfg.webhook_url or 'configure PUBLIC_BASE_URL com https no servidor' }}</code></p>
+  {% if admin.is_superuser %}
+  <form method="post" action="/admin/sales-bot/payments" class="form">{{ csrf() }}
+    <label>Access Token {{ help('Fica guardado criptografado. Deixe vazio para manter o atual.') }}
+      <input name="mp_access_token" maxlength="200" autocomplete="off" placeholder="{{ 'cadastrado · deixe vazio para manter' if cfg.payments_ready else 'APP_USR-...' }}"></label>
+    <label>Assinatura secreta do webhook
+      <input name="mp_webhook_secret" maxlength="200" autocomplete="off" placeholder="{{ 'cadastrada · deixe vazio para manter' if cfg.webhook_ready else 'cole a assinatura secreta' }}"></label>
+    <label>Contato de suporte <small>aparece no botão Suporte do bot</small>
+      <input name="support" maxlength="120" value="{{ support }}" placeholder="@seuusuario ou (11) 91234-5678"></label>
+    <button class="btn">{{ icon('save') }}Salvar</button>
+  </form>
+  {% endif %}
+</section>
+</div>
+
+<section class="card mt-3">
+  <div class="card-header"><div class="card-icon">{{ icon('tag') }}</div>
+    <div><h2>3. O que vender</h2>
+      <p>Cadastre os planos (preço e duração) e os conteúdos liberados após o pagamento (grupos, canais, arquivos).</p></div></div>
+  <div class="toolbar"><a class="btn btn-secondary" href="/admin/plans">{{ icon('tag') }}Planos</a>
+    <a class="btn btn-secondary" href="/admin/products">{{ icon('package') }}Conteúdos</a>
+    <a class="btn btn-secondary" href="/admin/coupons">{{ icon('percent') }}Cupons</a></div>
+</section>
+{% endif %}
+{% endblock %}

@@ -46,8 +46,12 @@ NO_PLANS = "😕 Nenhuma oferta disponível no momento. Volte em breve!"
 NO_CONTENT = "📭 Ainda não há conteúdos publicados. Volte em breve!"
 
 
-def support() -> str:
-    contact = escape(settings.support_contact) if settings.support_contact else "o administrador"
+def support(contact: str | None = None) -> str:
+    """contact: contato de suporte da conta (painel › Bot de vendas); sem ele, o do .env só na conta principal."""
+    if contact is None:
+        from core import tenancy
+        contact = settings.support_contact if tenancy.account_or_primary() == tenancy.PRIMARY_ACCOUNT_ID else ""
+    contact = escape(contact) if contact else "o administrador"
     return (
         "💬 <b>Suporte</b>\n\n"
         f"Precisa de ajuda? Fale com {contact}.\n\n"

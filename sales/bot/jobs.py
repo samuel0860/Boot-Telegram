@@ -61,16 +61,18 @@ async def job_retention(context: ContextTypes.DEFAULT_TYPE) -> None:
 # --------------------------------------------------------------------------- #
 # Alertas, resumo diário e sinal de vida
 # --------------------------------------------------------------------------- #
-_last_alert_check = 0.0
+_last_alert_check: dict[int, float] = {}     # por conta (cada cliente tem o próprio bot de vendas)
 
 
 async def job_health(context: ContextTypes.DEFAULT_TYPE) -> None:
-    global _last_alert_check
+    from core import tenancy
+
     try:
         await run_db(alert_service.heartbeat)
-        if time.monotonic() - _last_alert_check < 300:
+        account = tenancy.account_or_primary()
+        if time.monotonic() - _last_alert_check.get(account, 0.0) < 300:
             return
-        _last_alert_check = time.monotonic()
+        _last_alert_check[account] = time.monotonic()
 
         def _check():
             with session_scope() as session:

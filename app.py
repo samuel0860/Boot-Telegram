@@ -137,11 +137,38 @@ async def mercadopago_webhook(request: Request, client: PaymentClient = Depends(
         return PlainTextResponse("payload too large", status_code=413)
     headers = {k.lower(): v for k, v in request.headers.items()}
     query = dict(request.query_params)
-    # O Mercado Pago configurado no .env é o da conta principal (por conta vem numa etapa seguinte)
+    # Endereço antigo (sem conta no caminho) = conta principal. Clientes usam /webhooks/mercadopago/<conta>.
     with tenancy.use_account(tenancy.PRIMARY_ACCOUNT_ID):
         result = await run_in_threadpool(
             payment_service.handle_mercadopago_webhook, headers=headers, query=query, body=body, client=client
         )
+    return PlainTextResponse(result.message, status_code=result.status_code)
+
+
+@app.post("/webhooks/mercadopago/{account_id}", include_in_schema=False)
+async def mercadopago_webhook_account(account_id: int, request: Request,
+                                      client: PaymentClient = Depends(get_payment_client)):
+    """Aviso de pagamento do Mercado Pago de UMA conta (cada cliente tem o próprio Mercado Pago)."""
+    body = await request.body()
+    if len(body) > 64 * 1024:
+        return PlainTextResponse("payload too large", status_code=413)
+    headers = {k.lower(): v for k, v in request.headers.items()}
+    query = dict(request.query_params)
+
+    def _run():
+        from database import session_scope
+        from models import Account
+
+        with tenancy.use_account(None), session_scope() as s:
+            account = s.get(Account, account_id)
+            if account is None or not account.is_active:
+                return None
+        with tenancy.use_account(account_id):
+            return payment_service.handle_mercadopago_webhook(headers=headers, query=query, body=body, client=client)
+
+    result = await run_in_threadpool(_run)
+    if result is None:
+        return PlainTextResponse("not found", status_code=404)
     return PlainTextResponse(result.message, status_code=result.status_code)
 
 

@@ -147,7 +147,11 @@ async def show_buy(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def show_support(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    await reply(update, texts.support(), InlineKeyboardMarkup([back_button()]))
+    def _contact():
+        from core import settings_service
+        with session_scope() as s:
+            return settings_service.get_all(s).get("sales_support_contact") or None
+    await reply(update, texts.support(await run_db(_contact)), InlineKeyboardMarkup([back_button()]))
 
 
 async def show_access(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:

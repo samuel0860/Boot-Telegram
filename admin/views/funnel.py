@@ -9,8 +9,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from admin.auth import current_admin
-from admin.common import render
-from config import settings
+from admin.common import render, sales_username
 from core.audit import utcnow
 from database import get_db
 from models import AdminUser
@@ -33,4 +32,4 @@ def funnel(request: Request, period: str = "30", admin: AdminUser = Depends(curr
         revenue=sum((r.revenue for r in rows), Decimal("0")),
     )
     return render(request, "admin/funnel.html", admin, rows=rows, total=total, period=period, periods=PERIODS,
-                  bot_username=settings.telegram_bot_username)
+                  bot_username=sales_username(db))

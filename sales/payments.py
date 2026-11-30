@@ -312,9 +312,33 @@ def verify_mercadopago_signature(
     return hmac.compare_digest(expected, v1.lower())
 
 
+class AccountPaymentClient:
+    """Mercado Pago DA CONTA DA VEZ: cada cliente cobra com o próprio Access Token
+    (sales/account_config.py). Um cliente HTTP por token, reaproveitado entre chamadas."""
+
+    provider_name = MERCADOPAGO
+
+    def __init__(self) -> None:
+        self._clients: dict[str, MercadoPagoClient] = {}
+        self._lock = threading.Lock()
+
+    def _current(self) -> MercadoPagoClient:
+        from sales import account_config
+
+        token = account_config.current().mp_access_token
+        with self._lock:
+            client = self._clients.get(token)
+            if client is None:
+                client = self._clients[token] = MercadoPagoClient(token, settings.mp_api_base)
+        return client
+
+    def __getattr__(self, name: str):
+        return getattr(self._current(), name)
+
+
 # Gateways disponíveis: nome no .env (PAYMENT_GATEWAY) -> fábrica do cliente
 GATEWAYS = {
-    MERCADOPAGO: lambda: MercadoPagoClient(settings.mp_access_token, settings.mp_api_base),
+    MERCADOPAGO: AccountPaymentClient,
 }
 
 _client: PaymentClient | None = None
