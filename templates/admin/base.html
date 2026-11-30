@@ -33,7 +33,7 @@
   {% block head %}{% endblock %}
 </head>
 <body>
-{% if admin %}
+{% if admin and not plain_layout %}
 <div class="shell">
   <aside class="sidebar" id="sidebar">
     <a class="brand" href="/admin/">

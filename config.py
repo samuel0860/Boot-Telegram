@@ -123,6 +123,13 @@ class Settings:
     google_app_client_ids: tuple[str, ...] = field(default_factory=lambda: tuple(
         c.strip() for c in _str("GOOGLE_APP_CLIENT_IDS").split(",") if c.strip()))
 
+    # LGPD: versão dos Termos de Uso/Política em vigor. Mudou o texto? Troque a data e todos aceitam de novo.
+    # Vazio desliga o pedido de cadastro/aceite (só para testes).
+    terms_version: str = field(default_factory=lambda: _str("TERMS_VERSION", "2026-12-01"))
+    # Dados da empresa nos Termos (quem presta o serviço)
+    company_name: str = field(default_factory=lambda: _str("COMPANY_NAME"))
+    company_document: str = field(default_factory=lambda: _str("COMPANY_DOCUMENT"))
+
     # App (API /api/v1): validade do acesso de cada aparelho
     api_token_days: int = field(default_factory=lambda: _int("API_TOKEN_DAYS", 60))
 

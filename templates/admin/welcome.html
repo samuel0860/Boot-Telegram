@@ -1,0 +1,51 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import csrf with context %}
+{% from "admin/_icons.html" import icon with context %}
+{% block title %}Complete seu cadastro{% endblock %}
+{% block auth %}
+<section class="auth-aside" aria-hidden="true">
+  <div class="auth-logo"><span class="brand-mark">{{ icon('zap') }}</span>{{ app_name }}</div>
+  <div class="auth-pitch">
+    <h2>Falta pouco para<br><em>começar.</em></h2>
+    <p>Pedimos só o necessário para o contrato e a nota fiscal. Seu CPF ou CNPJ fica guardado criptografado,
+      e dados de cartão e banco ficam apenas com a plataforma de pagamento — nunca aqui.</p>
+    <div class="auth-stores">{{ icon('shield') }} Seus dados seguem a LGPD (Lei 13.709/2018)</div>
+  </div>
+  <div class="auth-copy">{{ app_name }} · Área restrita</div>
+</section>
+
+<section class="auth-panel">
+  <div class="auth-mobile-head"><span class="brand-mark">{{ icon('zap') }}</span>{{ app_name }}</div>
+  <div class="auth-card">
+    <span class="brand-mark top">{{ icon('zap') }}</span>
+    <h1>Complete seu cadastro</h1>
+    <p class="subtitle">Olá, {{ admin.username }}! Confirme seus dados para liberar o painel e o app.</p>
+    {% for e in errors %}<div class="alert alert-error">{{ icon('alert') }}<span>{{ e }}</span></div>{% endfor %}
+    <form method="post" action="/admin/welcome" class="form">{{ csrf() }}
+      <label for="name">Nome completo ou razão social</label>
+      <div class="input-wrap mb-field">{{ icon('user') }}
+        <input id="name" name="name" maxlength="120" required value="{{ (form or {}).get('name') or account.name }}" autocomplete="name"></div>
+      {% if 'phone' in missing %}
+      <label for="phone">Celular (WhatsApp)</label>
+      <div class="input-wrap mb-field">{{ icon('phone') }}
+        <input id="phone" name="phone" required inputmode="tel" autocomplete="tel" maxlength="30" placeholder="(11) 91234-5678" value="{{ (form or {}).get('phone', '') }}"></div>
+      {% endif %}
+      {% if 'document' in missing %}
+      <label for="document">CPF ou CNPJ</label>
+      <div class="input-wrap mb-field">{{ icon('shield') }}
+        <input id="document" name="document" required inputmode="numeric" maxlength="30" placeholder="000.000.000-00" autocomplete="off"></div>
+      {% elif doc_masked %}
+      <p class="hint mb-field">{{ icon('shield') }} Documento cadastrado: <b>{{ doc_masked }}</b></p>
+      {% endif %}
+      {% if 'terms' in missing %}
+      <label class="check-line mb-field"><input type="checkbox" name="accept" value="1" required>
+        <span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a> e a
+          <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a> (versão {{ terms_version }}).</span></label>
+      {% endif %}
+      <button class="btn btn-lg btn-block" data-loading="Salvando…">Concluir e entrar</button>
+    </form>
+    <form method="post" action="/admin/logout" class="mt-3">{{ csrf() }}
+      <button class="btn btn-secondary btn-block">Sair</button></form>
+  </div>
+</section>
+{% endblock %}

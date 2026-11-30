@@ -147,6 +147,13 @@ class Account(TimestampMixin, Base):
     kiwify_order_id: Mapped[str | None] = mapped_column(String(80))
     paid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notes: Mapped[str | None] = mapped_column(Text)
+    # Cadastro (LGPD: só o necessário para o contrato e a nota fiscal). O documento fica criptografado;
+    # document_hash (HMAC) serve para achar duplicados sem guardar o número aberto.
+    phone: Mapped[str | None] = mapped_column(String(20))
+    document_kind: Mapped[str | None] = mapped_column(String(4))        # cpf | cnpj
+    document_enc: Mapped[str | None] = mapped_column(Text)
+    document_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     @property
     def is_active(self) -> bool:
@@ -498,6 +505,10 @@ class AdminUser(AccountScoped, TimestampMixin, Base):
     # Entrar com Google: "sub" é o identificador fixo da conta Google (o e-mail pode mudar)
     google_sub: Mapped[str | None] = mapped_column(String(64), unique=True)
     google_email: Mapped[str | None] = mapped_column(String(255))
+    # Aceite dos Termos de Uso e da Política de Privacidade (versão, quando e de onde)
+    terms_version: Mapped[str | None] = mapped_column(String(20))
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    terms_ip: Mapped[str | None] = mapped_column(String(64))
 
 
 class ApiToken(AccountScoped, Base):

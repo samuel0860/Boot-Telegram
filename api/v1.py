@@ -16,9 +16,9 @@ from sqlalchemy.orm import Session, selectinload
 
 from admin import totp
 from admin.auth import authenticate, complete_login, google_admin, ip_blocked, register_failure
-from api.deps import ApiUser, api_superuser, api_user, client_ip, unauthorized
+from api.deps import ApiUser, api_superuser, api_user, api_user_any, client_ip, unauthorized
 from config import settings
-from core import alert_service, api_tokens, google_auth, settings_service, tenancy
+from core import alert_service, api_tokens, google_auth, lgpd, settings_service, tenancy
 from core.audit import log_event, utcnow
 from core.tenancy import ALL_ACCOUNTS
 from database import get_db
@@ -120,7 +120,7 @@ def login_google(body: GoogleIn, request: Request, db: Session = Depends(get_db)
 
 
 @router.post("/auth/logout", status_code=204)
-def logout(user: ApiUser = Depends(api_user), db: Session = Depends(get_db)):
+def logout(user: ApiUser = Depends(api_user_any), db: Session = Depends(get_db)):
     api_tokens.revoke(db, user.admin_id, user.token_id)
     db.commit()
 
@@ -141,25 +141,64 @@ def _me(db: Session, admin: AdminUser) -> dict:
         "user": {"id": admin.id, "username": admin.username, "email": admin.email,
                  "is_superuser": admin.is_superuser, "totp_enabled": admin.totp_enabled,
                  "google_email": admin.google_email},
-        "account": {"id": account.id, "name": account.name, "plan": account.plan} if account else None,
+        "account": {"id": account.id, "name": account.name, "plan": account.plan,
+                    "phone": lgpd.masked_phone(account.phone) or None,
+                    "document": lgpd.masked_document(account) or None,
+                    "deletion_requested_at": iso(account.deletion_requested_at)} if account else None,
+        "signup": {"missing": lgpd.missing(admin, account), "terms_version": lgpd.terms_version(),
+                   "terms_accepted_at": iso(admin.terms_accepted_at),
+                   "terms_url": f"{settings.public_base_url}/termos", "privacy_url": f"{settings.public_base_url}/privacidade"},
         "app_name": settings.app_name,
     }
 
 
+class SignupIn(BaseModel):
+    name: str = Field("", max_length=120)
+    phone: str = Field("", max_length=30)
+    document: str = Field("", max_length=30, description="CPF ou CNPJ (com ou sem pontuação)")
+    accept_terms: bool = False
+
+
+@router.post("/signup")
+def signup(body: SignupIn, request: Request, user: ApiUser = Depends(api_user_any), db: Session = Depends(get_db)):
+    """Completa o cadastro (telefone, CPF/CNPJ) e registra o aceite dos termos em vigor."""
+    from admin.views.lgpd import save_signup
+
+    account = db.get(Account, user.account_id, with_for_update=True)
+    admin = db.get(AdminUser, user.admin_id, with_for_update=True, execution_options={ALL_ACCOUNTS: True})
+    errors = save_signup(db, admin, account, name=body.name, phone=body.phone, document=body.document,
+                         accept=body.accept_terms, ip=client_ip(request))
+    if errors:
+        db.rollback()
+        raise HTTPException(422, detail={"message": " ".join(errors), "code": "signup_invalid", "errors": errors})
+    log_event(db, "signup_completed", admin_user_id=admin.id, ip_address=client_ip(request),
+              terms_version=admin.terms_version, via="app")
+    db.commit()
+    return _me(db, admin)
+
+
+@router.get("/account/export")
+def account_export(user: ApiUser = Depends(api_user), db: Session = Depends(get_db)):
+    """Cópia dos dados da conta (LGPD: acesso e portabilidade)."""
+    from admin.views.lgpd import export_data
+
+    return export_data(db, _admin(db, user))
+
+
 @router.get("/me")
-def me(user: ApiUser = Depends(api_user), db: Session = Depends(get_db)):
+def me(user: ApiUser = Depends(api_user_any), db: Session = Depends(get_db)):
     return _me(db, _admin(db, user))
 
 
 @router.get("/devices")
-def devices(user: ApiUser = Depends(api_user), db: Session = Depends(get_db)):
+def devices(user: ApiUser = Depends(api_user_any), db: Session = Depends(get_db)):
     return {"items": [{"id": t.id, "device": t.device, "method": t.method, "current": t.id == user.token_id,
                        "created_at": iso(t.created_at), "last_used_at": iso(t.last_used_at)}
                       for t in api_tokens.for_admin(db, user.admin_id)]}
 
 
 @router.delete("/devices/{token_id}", status_code=204)
-def device_revoke(token_id: int, user: ApiUser = Depends(api_user), db: Session = Depends(get_db)):
+def device_revoke(token_id: int, user: ApiUser = Depends(api_user_any), db: Session = Depends(get_db)):
     if not api_tokens.revoke(db, user.admin_id, token_id):
         raise err(404, "Aparelho não encontrado.", "not_found")
     log_event(db, "api_token_revoked", admin_user_id=user.admin_id, token_id=token_id)

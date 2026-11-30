@@ -12,9 +12,26 @@
   <main class="wrap">
     <article class="card doc">
       <h1>Política de privacidade</h1>
-      <p class="muted">Como tratamos seus dados pessoais, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
+      <p class="muted">Como tratamos seus dados pessoais, conforme a Lei Geral de Proteção de Dados (Lei 13.709/2018).
+        Versão {{ terms_version or 'atual' }}.{% if company %} Controlador: <b>{{ company }}</b>.{% endif %}</p>
 
-      <h2>Quais dados coletamos</h2>
+      <h2>Se você assina o {{ app_name }}</h2>
+      <ul>
+        <li><b>Cadastro:</b> nome ou razão social, e-mail, celular e CPF ou CNPJ — só o necessário para o contrato,
+          o suporte e a emissão de nota fiscal (base legal: execução de contrato e obrigação legal). O CPF/CNPJ fica
+          guardado <b>criptografado</b>.</li>
+        <li><b>Pagamento:</b> feito na plataforma de pagamento (Kiwify). Não recebemos nem guardamos dados de cartão ou de conta bancária.</li>
+        <li><b>Uso do painel e do app:</b> data do login, IP, aparelhos conectados e ações importantes (histórico de
+          segurança), para proteger a sua conta e evitar fraudes (legítimo interesse).</li>
+        <li><b>O que você cadastra:</b> bots, canais, grupos e chaves das lojas (as chaves ficam criptografadas) são
+          usados só para fazer o serviço funcionar para você. Cada conta vê apenas os próprios dados.</li>
+        <li><b>Aceite:</b> registramos a versão destes termos, a data, a hora e o IP em que você os aceitou.</li>
+        <li><b>Seus direitos:</b> em Minha conta você baixa uma cópia dos seus dados, corrige o cadastro e pode pedir a
+          exclusão da conta. Dados que a lei obriga a guardar (como notas fiscais) ficam pelo prazo legal.</li>
+      </ul>
+
+      <h2>Se você compra pelo bot do Telegram</h2>
+
       <ul>
         <li><b>Do Telegram:</b> seu ID numérico, nome, @usuário e idioma, quando você inicia o bot.</li>
         <li><b>Da compra:</b> plano escolhido, valor, data e situação do pagamento PIX. Não recebemos dados do seu banco nem do seu cartão — o pagamento é processado pelo Mercado Pago.</li>
@@ -42,7 +59,7 @@
       <p>Você pode pedir acesso, correção ou exclusão dos seus dados, e parar de receber mensagens bloqueando o bot a qualquer momento.
         {% if contact %}Fale com a gente: <b>{{ contact }}</b>.{% else %}Use o botão Suporte do bot.{% endif %}</p>
 
-      <p class="muted" style="margin-top:20px"><a href="/">← Voltar</a></p>
+      <p class="muted"><a href="/termos">Termos de Uso</a> · <a href="/">Voltar</a></p>
     </article>
   </main>
 </body>

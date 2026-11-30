@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import secrets
 import string
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -17,10 +18,11 @@ from sqlalchemy.orm import Session
 
 from admin.auth import current_admin, hash_password, verify_csrf
 from admin.common import audit, flash, redirect, render
-from core import plans
+from core import lgpd, plans
+from core.audit import utcnow
 from core.tenancy import ALL_ACCOUNTS
 from database import get_db
-from models import Account, AccountStatus, AdminUser, OfferBot
+from models import Account, AccountStatus, AdminUser, ApiToken, OfferBot, OfferPost
 
 router = APIRouter()
 EMAIL_RE = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
@@ -59,6 +61,33 @@ def _count(db: Session, model) -> dict[int, int]:
     return dict(rows)
 
 
+ACTIVE_DAYS = 7
+
+
+def _activity(db: Session) -> dict[int, dict]:
+    """Uso de cada conta: último login no site, último uso do app e posts dos bots nos últimos 7 dias.
+    "Usando ativamente" = entrou no painel/app OU os bots publicaram nos últimos 7 dias."""
+    opts = {ALL_ACCOUNTS: True}
+    since = utcnow() - timedelta(days=ACTIVE_DAYS)
+    out: dict[int, dict] = {}
+
+    def put(rows, key):
+        for acc, value in rows:
+            out.setdefault(acc, {})[key] = value
+
+    put(db.execute(select(AdminUser.account_id, func.max(AdminUser.last_login_at)).group_by(AdminUser.account_id)
+                   .execution_options(**opts)).all(), "login")
+    put(db.execute(select(ApiToken.account_id, func.max(ApiToken.last_used_at)).group_by(ApiToken.account_id)
+                   .execution_options(**opts)).all(), "app")
+    put(db.execute(select(OfferPost.account_id, func.count()).where(OfferPost.posted_at >= since)
+                   .group_by(OfferPost.account_id).execution_options(**opts)).all(), "posts_7d")
+    for info in out.values():
+        seen = max((d for d in (info.get("login"), info.get("app")) if d), default=None)
+        info["last_seen"] = seen
+        info["active"] = bool((seen and seen >= since) or info.get("posts_7d"))
+    return out
+
+
 @router.get("/platform", response_class=HTMLResponse)
 def platform_home(request: Request, admin: AdminUser = Depends(require_platform), db: Session = Depends(get_db)):
     accounts = db.scalars(select(Account).order_by(Account.is_platform.desc(), Account.created_at.desc())).all()
@@ -67,8 +96,13 @@ def platform_home(request: Request, admin: AdminUser = Depends(require_platform)
         "active": sum(1 for a in accounts if not a.is_platform and a.status == AccountStatus.ACTIVE),
         "mrr": sum(plans.spec(a.plan).price for a in accounts if not a.is_platform and a.status == AccountStatus.ACTIVE),
     }
+    activity = _activity(db)
+    stats["in_use"] = sum(1 for a in accounts if not a.is_platform and activity.get(a.id, {}).get("active"))
+    stats["deletion"] = [a for a in accounts if a.deletion_requested_at]
+    signup = {a.id: not a.is_platform and not (a.phone and a.document_enc) for a in accounts}
     return render(request, "admin/platform.html", admin, accounts=accounts, plans=plans.PLANS, stats=stats,
-                  bots=_count(db, OfferBot), admins=_count(db, AdminUser),
+                  bots=_count(db, OfferBot), admins=_count(db, AdminUser), activity=activity, signup_pending=signup,
+                  masked_doc=lgpd.masked_document,
                   new_password=request.session.pop("new_account_password", None))
 
 

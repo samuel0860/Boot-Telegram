@@ -16,7 +16,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
-from admin.auth import NotAuthenticated
+from admin.auth import NotAuthenticated, SignupIncomplete
 from admin.routes import router as admin_router
 from admin.tenant_middleware import AccountMiddleware
 from api.v1 import router as api_router
@@ -88,6 +88,11 @@ async def not_authenticated_handler(request: Request, exc: NotAuthenticated):
     return RedirectResponse("/admin/login", status_code=303)
 
 
+@app.exception_handler(SignupIncomplete)
+async def signup_incomplete_handler(request: Request, exc: SignupIncomplete):
+    return RedirectResponse("/admin/welcome", status_code=303)
+
+
 START_PARAM_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
@@ -102,10 +107,21 @@ def home(start: str = ""):
 
 @app.get("/privacidade", response_class=HTMLResponse, include_in_schema=False)
 def privacy(request: Request):
-    return templates.TemplateResponse(request, "privacy.html", {
+    return templates.TemplateResponse(request, "privacy.html", _legal_context())
+
+
+@app.get("/termos", response_class=HTMLResponse, include_in_schema=False)
+def terms(request: Request):
+    return templates.TemplateResponse(request, "terms.html", _legal_context())
+
+
+def _legal_context() -> dict:
+    return {
         "contact": settings.privacy_contact or settings.support_contact,
         "log_days": settings.log_retention_days, "webhook_days": settings.webhook_retention_days,
-    })
+        "app_name": settings.app_name, "terms_version": settings.terms_version,
+        "company": settings.company_name, "company_document": settings.company_document,
+    }
 
 
 @app.get("/health", include_in_schema=False)

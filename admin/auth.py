@@ -36,6 +36,10 @@ class NotAuthenticated(Exception):
     pass
 
 
+class SignupIncomplete(Exception):
+    """Cliente ainda não completou o cadastro / não aceitou os termos em vigor (vai para /admin/welcome)."""
+
+
 def hash_password(password: str) -> str:
     validate_password_strength(password)
     return _hasher.hash(password)
@@ -194,7 +198,7 @@ def verify_csrf(request: Request, csrf_token: str = Form("")) -> None:
         raise HTTPException(status_code=403, detail="Token CSRF inválido. Recarregue a página.")
 
 
-def current_admin(request: Request, db: Session = Depends(get_db)) -> AdminUser:
+def authenticated_admin(request: Request, db: Session = Depends(get_db)) -> AdminUser:
     """Administrador logado. A sessão guarda também a conta (cliente) em uso: o middleware
     aplica o filtro dessa conta em todas as consultas (core/tenancy.py)."""
     admin_id = request.session.get("admin_id")
@@ -219,6 +223,15 @@ def current_admin(request: Request, db: Session = Depends(get_db)) -> AdminUser:
             raise NotAuthenticated()
     if tenancy.current_account_id() != account_id:
         raise NotAuthenticated()   # o filtro de conta não está ativo nesta requisição: não arrisca
+    return admin
+
+
+def current_admin(admin: AdminUser = Depends(authenticated_admin), db: Session = Depends(get_db)) -> AdminUser:
+    """Administrador logado E com o cadastro completo (LGPD: dados mínimos + aceite dos termos)."""
+    from core import lgpd
+
+    if lgpd.missing(admin, db.get(Account, admin.account_id)):
+        raise SignupIncomplete()
     return admin
 
 

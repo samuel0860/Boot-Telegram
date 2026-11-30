@@ -44,6 +44,7 @@ os.environ.update(
     ERROR_REPORTS="0",
     ADMIN_TELEGRAM_IDS="",
     TELEGRAM_BOT_TOKEN="",
+    TERMS_VERSION="",   # o pedido de cadastro/aceite é testado à parte (test_lgpd.py)
 )
 
 from alembic import command  # noqa: E402

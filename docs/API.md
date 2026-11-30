@@ -82,6 +82,34 @@ Desconecta o aparelho atual.
 
 Retorna `user`, `account` e `app_name`.
 
+### Cadastro e aceite dos termos (LGPD)
+
+Contas de clientes precisam ter telefone, CPF ou CNPJ e o aceite da versão atual dos Termos e da Política. A resposta do login e do `GET /me` traz:
+
+```json
+"signup": {"missing": ["phone", "document", "terms"], "terms_version": "2026-12-01", "terms_accepted_at": null,
+           "terms_url": "https://.../termos", "privacy_url": "https://.../privacidade"}
+```
+
+Se `missing` não estiver vazio:
+1. Mostre a tela de cadastro, com os links dos termos e a caixa de aceite.
+2. Envie os dados:
+
+   `POST /signup` → `{"name": "...", "phone": "(11) 91234-5678", "document": "CPF ou CNPJ", "accept_terms": true}`
+3. A resposta é igual ao `GET /me`.
+
+Envie só os campos que aparecem em `missing`. Se algum dado estiver errado, volta `422` (`signup_invalid`), com a lista `errors`.
+
+Enquanto o cadastro não estiver completo, as outras chamadas de dados respondem `403` (`signup_required`). `/me`, `/signup`, `/devices` e `/auth/logout` continuam funcionando normalmente.
+
+Quando a versão dos termos muda, `missing` volta a conter `terms`, e o app deve pedir o aceite de novo.
+
+O CPF e o CNPJ chegam sempre mascarados em `account.document` (ex.: `***.982.***-25`).
+
+### `GET /account/export`
+
+Cópia de todos os dados da conta em JSON (LGPD: acesso e portabilidade).
+
 ### `GET /devices` e `DELETE /devices/{id}`
 
 Lista os aparelhos com o app conectado e desconecta um deles. O item com `"current": true` é o aparelho que fez a chamada.

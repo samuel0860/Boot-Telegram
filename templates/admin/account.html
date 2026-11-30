@@ -111,6 +111,55 @@
     {% endif %}
   </section>
 
+  {# ---------------- Dados (LGPD) ---------------- #}
+  <section class="card" id="dados">
+    <div class="card-header">
+      <div class="card-icon">{{ icon('user') }}</div>
+      <div><h2>Seus dados</h2>
+        <p>O que guardamos para o contrato e a nota fiscal. O CPF/CNPJ fica criptografado; cartão e banco ficam só
+          com a plataforma de pagamento.</p></div>
+    </div>
+    <dl class="data-list">
+      <div><dt>Nome / razão social</dt><dd>{{ acct.name }}</dd></div>
+      <div><dt>E-mail</dt><dd>{{ acct.email or admin.email or '—' }}</dd></div>
+      <div><dt>Celular</dt><dd>{{ phone_masked or '—' }}</dd></div>
+      <div><dt>{{ (acct.document_kind or 'cpf/cnpj')|upper }}</dt><dd>{{ doc_masked or '—' }}</dd></div>
+      <div><dt>Termos aceitos</dt><dd>{% if admin.terms_accepted_at %}versão {{ admin.terms_version }} em {{ admin.terms_accepted_at|dt }}{% else %}—{% endif %}</dd></div>
+    </dl>
+    {% if admin.is_superuser %}
+    <details class="mt-3">
+      <summary class="hint">Corrigir dados</summary>
+      <form method="post" action="/admin/account/data" class="form mt-3">{{ csrf() }}
+        <div class="grid2">
+          <label>Nome / razão social <input name="name" maxlength="120" value="{{ acct.name }}"></label>
+          <label>Celular <input name="phone" inputmode="tel" maxlength="30" placeholder="deixe vazio para manter"></label>
+          <label>CPF ou CNPJ <input name="document" inputmode="numeric" maxlength="30" placeholder="deixe vazio para manter" autocomplete="off"></label>
+        </div>
+        <button class="btn btn-sm">{{ icon('save') }}Salvar</button>
+      </form>
+    </details>
+    {% endif %}
+    <div class="toolbar mt-3">
+      <a class="btn btn-sm btn-secondary" href="/admin/account/export">{{ icon('download') }}Baixar meus dados</a>
+      <a class="btn btn-sm btn-secondary" href="/termos" target="_blank" rel="noopener">Termos de Uso</a>
+      <a class="btn btn-sm btn-secondary" href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>
+    </div>
+    {% if admin.is_superuser and not acct.is_platform %}
+      {% if acct.deletion_requested_at %}
+      <div class="alert alert-warn mt-3">{{ icon('alert') }}<span>Exclusão da conta pedida em {{ acct.deletion_requested_at|dt }}. A equipe confirma por e-mail.</span></div>
+      <form method="post" action="/admin/account/delete-request/cancel">{{ csrf() }}<button class="btn btn-sm btn-secondary">Cancelar o pedido</button></form>
+      {% else %}
+      <details class="mt-3">
+        <summary class="hint">Pedir a exclusão da conta e dos dados</summary>
+        <form method="post" action="/admin/account/delete-request" class="form mt-3" data-confirm="Pedir a exclusão da conta? Os bots param quando a exclusão for feita.">{{ csrf() }}
+          <label>Confirme com sua senha <input name="password" type="password" required autocomplete="current-password"></label>
+          <button class="btn btn-danger btn-sm">Pedir exclusão</button>
+        </form>
+      </details>
+      {% endif %}
+    {% endif %}
+  </section>
+
   {# ---------------- Google e app ---------------- #}
   <section class="card" id="google">
     <div class="card-header">

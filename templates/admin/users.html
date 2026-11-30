@@ -4,7 +4,12 @@
 {% block title %}Usuários{% endblock %}
 {% block content %}
 <div class="page-header"><div><h1>Usuários</h1><p class="subtitle">Pessoas que iniciaram o bot no Telegram.</p></div><div class="page-actions"></div></div>
+<div class="segmented mb-3">
+  <a href="/admin/users" class="{{ 'on' if not active }}">Todos</a>
+  <a href="/admin/users?active=1" class="{{ 'on' if active }}">Usaram o bot nos últimos 7 dias ({{ active_7d }})</a>
+</div>
 <form method="get" class="search">
+  {% if active %}<input type="hidden" name="active" value="1">{% endif %}
   <input name="q" value="{{ q }}" placeholder="Buscar por nome, @username ou Telegram ID" maxlength="100">
   <button class="btn btn-sm">Buscar</button>
 </form>

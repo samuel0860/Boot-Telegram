@@ -19,9 +19,10 @@ from admin.auth import (
 )
 from admin.common import audit, flash, redirect, render
 from config import settings
-from core import alert_service, api_tokens, settings_service
+from core import alert_service, api_tokens, lgpd, settings_service
 from database import get_db
 from models import (
+    Account,
     AdminUser,
 )
 
@@ -119,7 +120,9 @@ def account(request: Request, admin: AdminUser = Depends(current_admin), db: Ses
                   alerts_enabled=values.get("alerts_enabled") == "1",
                   summary_hour=values.get("daily_summary_hour") or "21",
                   totp_setup=_totp_setup_context(request, admin),
-                  devices=api_tokens.for_admin(db, admin.id))
+                  devices=api_tokens.for_admin(db, admin.id),
+                  acct=(acct := db.get(Account, admin.account_id)), doc_masked=lgpd.masked_document(acct),
+                  phone_masked=lgpd.masked_phone(acct.phone))
 
 
 @router.post("/account/google/unlink")

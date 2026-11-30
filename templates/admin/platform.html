@@ -23,15 +23,25 @@
     <span class="kpi-value">{{ stats.active }} <small class="kpi-of">de {{ stats.total }}</small></span><span class="kpi-sub">contas de clientes</span></div>
   <div class="kpi"><div class="kpi-top"><span class="kpi-label">Receita mensal estimada {{ help('Soma do preço de tabela dos planos das contas ativas. O valor real recebido está na Kiwify.') }}</span><span class="kpi-icon info">{{ icon('trending') }}</span></div>
     <span class="kpi-value">R$ {{ stats.mrr }}</span><span class="kpi-sub">por mês</span></div>
+  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Usando ativamente {{ help('Entraram no painel ou no app, ou os bots publicaram, nos últimos 7 dias.') }}</span><span class="kpi-icon ok">{{ icon('zap') }}</span></div>
+    <span class="kpi-value">{{ stats.in_use }} <small class="kpi-of">de {{ stats.active }}</small></span><span class="kpi-sub">contas ativas nos últimos 7 dias</span></div>
 </div>
+
+{% if stats.deletion %}
+<div class="alert alert-warn">{{ icon('alert') }}<span><b>Pedidos de exclusão (LGPD):</b>
+  {% for a in stats.deletion %}{{ a.name }} ({{ a.deletion_requested_at|dt }}){{ ', ' if not loop.last }}{% endfor %}.
+  Responda em até 15 dias: suspenda a conta e apague os dados, guardando só o que a lei obriga (notas fiscais).</span></div>
+{% endif %}
 
 <div class="table-wrap">
   <table>
-    <thead><tr><th>Cliente</th><th>Plano</th><th>Situação</th><th class="num">Bots</th><th>Desde</th><th></th></tr></thead>
+    <thead><tr><th>Cliente</th><th>Plano</th><th>Situação</th><th>Uso</th><th class="num">Bots</th><th>Desde</th><th></th></tr></thead>
     <tbody>
     {% for a in accounts %}
       <tr>
-        <td><b>{{ a.name }}</b>{% if a.is_platform %} <span class="badge badge-info">plataforma</span>{% endif %}<br><small class="muted-inline">{{ a.email or '—' }}</small></td>
+        <td><b>{{ a.name }}</b>{% if a.is_platform %} <span class="badge badge-info">plataforma</span>{% endif %}<br><small class="muted-inline">{{ a.email or '—' }}{% if a.phone %} · {{ a.phone }}{% endif %}{% if a.document_enc %} · {{ (a.document_kind or '')|upper }} {{ masked_doc(a) }}{% endif %}</small>
+          {% if signup_pending[a.id] %}<br><span class="badge badge-warn">cadastro incompleto</span>{% endif %}
+          {% if a.deletion_requested_at %}<br><span class="badge badge-danger">pediu exclusão</span>{% endif %}</td>
         <td>
           {% if a.is_platform %}{{ plans[a.plan].name if a.plan in plans else a.plan }}{% else %}
           <form method="post" action="/admin/platform/accounts/{{ a.id }}/plan" class="inline-form">{{ csrf() }}
@@ -42,6 +52,9 @@
         <td>{% if a.status.value == 'active' %}<span class="badge badge-ok"><span class="dot"></span>Ativa</span>
           {% elif a.status.value == 'suspended' %}<span class="badge badge-warn"><span class="dot"></span>Suspensa</span>
           {% else %}<span class="badge badge-muted"><span class="dot"></span>Cancelada</span>{% endif %}</td>
+        {%- set act = activity.get(a.id, {}) %}
+        <td>{% if act.active %}<span class="badge badge-ok"><span class="dot"></span>Em uso</span>{% else %}<span class="badge badge-muted"><span class="dot"></span>Parado</span>{% endif %}
+          <br><small class="muted-inline">{{ 'visto ' ~ (act.last_seen|ago) if act.last_seen else 'nunca entrou' }}{% if act.posts_7d %} · {{ act.posts_7d }} posts em 7 dias{% endif %}{% if act.app %} · usa o app{% endif %}</small></td>
         <td class="num">{{ bots.get(a.id, 0) }}</td>
         <td>{{ a.created_at|dt }}</td>
         <td class="actions">

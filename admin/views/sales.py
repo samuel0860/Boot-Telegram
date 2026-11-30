@@ -35,9 +35,16 @@ router = APIRouter()
 # Usuários
 # --------------------------------------------------------------------------- #
 @router.get("/users", response_class=HTMLResponse)
-def users_list(request: Request, q: str = "", page: int = 1,
+def users_list(request: Request, q: str = "", page: int = 1, active: int = 0,
                admin: AdminUser = Depends(current_admin), db: Session = Depends(get_db)):
+    from datetime import timedelta
+
+    from sqlalchemy import func
+
+    since = utcnow() - timedelta(days=7)
     stmt = select(User).order_by(User.id.desc())
+    if active:
+        stmt = select(User).where(User.last_seen_at >= since).order_by(User.last_seen_at.desc())
     q = q.strip()
     if q:
         like = f"%{q}%"
@@ -46,7 +53,9 @@ def users_list(request: Request, q: str = "", page: int = 1,
             conds.append(User.telegram_id == int(q))
         stmt = stmt.where(or_(*conds))
     users, pager = paginate(db, stmt, page)
-    return render(request, "admin/users.html", admin, users=users, pager=pager, q=q)
+    active_7d = db.scalar(select(func.count(User.id)).where(User.last_seen_at >= since)) or 0
+    return render(request, "admin/users.html", admin, users=users, pager=pager, q=q, active=active,
+                  active_7d=active_7d)
 
 
 @router.get("/users/{user_id}", response_class=HTMLResponse)
