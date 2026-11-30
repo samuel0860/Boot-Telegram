@@ -29,6 +29,25 @@ O token deixa de valer quando:
 
 O cookie do painel não serve para a API.
 
+### `POST /auth/signup`: criar conta (plano Grátis)
+
+```json
+{"name": "Ana Souza", "email": "ana@email.com", "phone": "(11) 91234-5678", "document": "CPF ou CNPJ",
+ "password": "mínimo 10, letras e números", "accept_terms": true, "device": "iPhone de Ana"}
+```
+
+Para criar a conta com Google, mande `id_token` (do `google_sign_in`) no lugar de `email` e `password`.
+
+Resposta `201`: igual à do login. A conta já sai logada, com o token do aparelho.
+
+Erros:
+
+| Erro | `code` | Quando |
+|---|---|---|
+| 422 | `signup_invalid` | Dados com problema. A lista `errors` traz um texto por problema |
+
+Cada e-mail e cada CPF/CNPJ só pode ter uma conta. Mostre os links de `/termos` e `/privacidade` junto da caixa de aceite.
+
 ### `POST /auth/login`: usuário e senha
 
 ```json
@@ -105,6 +124,24 @@ Enquanto o cadastro não estiver completo, as outras chamadas de dados respondem
 Quando a versão dos termos muda, `missing` volta a conter `terms`, e o app deve pedir o aceite de novo.
 
 O CPF e o CNPJ chegam sempre mascarados em `account.document` (ex.: `***.982.***-25`).
+
+### Plano: `GET /plans`
+
+O plano é da conta: o que o cliente assina no site vale no app, e vice-versa. O `GET /me` e o login também trazem `plan`.
+
+Resposta: `{"current": {...}, "plans": [...]}`.
+
+`current` traz:
+- plano: `key`, `name`, `price`, `max_offer_bots`, `whatsapp`, `paid_until`;
+- limite: `daily_posts` (`null` = sem limite);
+- uso de hoje: `posts_today`, `posts_left`, `limit_reached`.
+
+Cada item de `plans` traz:
+- `key`, `name`, `price`, `tagline`, `features[]`;
+- limites: `max_offer_bots`, `whatsapp`, `daily_posts`;
+- `checkout_url`: link de pagamento. Abra no navegador. Se vier `null`, o pagamento online ainda não foi configurado.
+
+O plano **Grátis** tem limite de 3 posts por dia, somando todos os bots. Quando o limite é atingido, as ofertas ficam na fila até o dia seguinte. Mostre um aviso com o botão "Ver planos".
 
 ### `GET /account/export`
 

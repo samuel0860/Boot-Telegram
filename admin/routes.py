@@ -14,6 +14,7 @@ from fastapi import APIRouter
 from admin.views import (
     accounts,
     auth_views,
+    billing,
     catalog,
     coupons,
     dashboard,
@@ -24,8 +25,10 @@ from admin.views import (
     platform,
     pwa,
     sales,
+    signup,
 )
 
 router = APIRouter(prefix="/admin", include_in_schema=False)
-for _module in (pwa, auth_views, dashboard, sales, funnel, coupons, catalog, history, accounts, lgpd, offers, platform):
+for _module in (pwa, auth_views, dashboard, sales, funnel, coupons, catalog, history, accounts, lgpd, offers, platform, signup,
+                billing):
     router.include_router(_module.router)

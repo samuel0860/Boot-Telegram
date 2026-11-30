@@ -1,0 +1,39 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import page_header with context %}
+{% from "admin/_icons.html" import icon with context %}
+{% block title %}Meu plano{% endblock %}
+{% block content %}
+{% call page_header('Meu plano', 'O plano é da sua conta: o que você assina aqui vale também no app.') %}{% endcall %}
+
+<div class="tiles tiles-3">
+  <div class="tile tone-violet"><span class="tile-ic">{{ icon('zap') }}</span>
+    <span class="tile-label">Plano atual</span><b>{{ plan.name }}</b><small>{{ plan.tagline }}</small></div>
+  <div class="tile {{ 'tone-coral' if quota and quota.reached else 'tone-green' }}"><span class="tile-ic">{{ icon('send') }}</span>
+    <span class="tile-label">Posts hoje</span><b>{{ quota.used }}{% if quota.limit %} de {{ quota.limit }}{% endif %}</b>
+    <small>{% if quota.limit is none %}sem limite{% elif quota.reached %}limite atingido · volta amanhã{% else %}faltam {{ quota.left }} hoje{% endif %}</small></div>
+  <div class="tile tone-indigo"><span class="tile-ic">{{ icon('grid') }}</span>
+    <span class="tile-label">Bots de ofertas</span><b>até {{ plan.max_offer_bots }}</b><small>{{ 'com WhatsApp' if plan.whatsapp else 'só Telegram' }}</small></div>
+</div>
+
+<div class="plan-grid">
+  {% for p in plans %}
+  <article class="card plan-card {{ 'current' if p.key == plan.key }} {{ 'featured' if p.key == 'pro' }}">
+    {% if p.key == 'pro' %}<span class="plan-flag">Mais escolhido</span>{% endif %}
+    <h2>{{ p.name }}</h2>
+    <p class="plan-price">{% if p.is_free %}Grátis{% else %}<small>R$</small>{{ p.price }}<small>/mês</small>{% endif %}</p>
+    <p class="hint">{{ p.tagline }}</p>
+    <ul class="plan-feats">{% for f in p.features %}<li>{{ icon('check') }}{{ f }}</li>{% endfor %}</ul>
+    {% if p.key == plan.key %}
+      <span class="btn btn-secondary btn-block disabled">Seu plano atual</span>
+    {% elif p.is_free %}
+      <span class="btn btn-secondary btn-block disabled">Plano de entrada</span>
+    {% elif p.checkout_url %}
+      <a class="btn btn-block" href="{{ p.checkout_url }}" target="_blank" rel="noopener">Assinar o {{ p.name }}</a>
+    {% else %}
+      <span class="btn btn-block disabled" title="O pagamento online ainda não foi configurado">Assinatura em breve</span>
+    {% endif %}
+  </article>
+  {% endfor %}
+</div>
+<p class="hint mt-3">{{ icon('info') }} Use o mesmo e-mail da sua conta na hora de pagar: o plano é liberado na sua conta (site e app). Dados do cartão ficam só com a plataforma de pagamento.</p>
+{% endblock %}

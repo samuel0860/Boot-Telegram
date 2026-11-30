@@ -1345,3 +1345,28 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 .data-list div { padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; }
 .data-list dt { font-size: 12px; color: var(--muted); }
 .data-list dd { margin: 2px 0 0; font-weight: 600; word-break: break-word; }
+.auth-switch { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--text-2); }
+.auth-switch a { font-weight: 600; }
+.plan-feats { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 10px; }
+.plan-feats li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text-2); }
+.plan-feats .icon { width: 18px; height: 18px; color: #4ade80; flex: 0 0 18px; }
+/* Meu plano */
+.plan-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 8px; }
+.plan-card { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.plan-card .plan-feats { margin: 10px 0 18px; flex: 1; }
+.plan-card .plan-feats li { color: var(--text-2); font-size: 13.5px; }
+.plan-card .plan-feats .icon { color: var(--ok); }
+.plan-card.featured { border: 2px solid var(--primary); box-shadow: 0 12px 32px var(--primary-soft); }
+.plan-card.current { background: var(--primary-soft); }
+.plan-price { font-size: 34px; font-weight: 700; letter-spacing: -.02em; margin: 4px 0 0; }
+.plan-price small { font-size: 15px; font-weight: 500; color: var(--muted); margin: 0 2px; }
+.plan-flag { position: absolute; top: -11px; right: 16px; background: var(--tone-violet); color: #fff; font-size: 11.5px;
+  font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+.btn.disabled { pointer-events: none; opacity: .6; }
+.plan-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; margin-bottom: 16px;
+  border-radius: 14px; background: var(--primary-soft); border: 1px solid var(--primary-line); color: var(--text); font-size: 13.5px; }
+.plan-banner .icon { color: var(--primary); }
+.plan-banner span { flex: 1; min-width: 200px; }
+.plan-banner.reached { background: var(--warn-soft); border-color: var(--warn-line); }
+.plan-banner.reached .icon { color: var(--warn); }
+@media (max-width: 900px) { .plan-grid { grid-template-columns: 1fr; } }

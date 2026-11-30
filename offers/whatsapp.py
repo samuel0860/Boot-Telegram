@@ -268,6 +268,16 @@ def limits_status(bot_id: int, wa: WaConfig, cfg: BotConfig | None = None, now: 
             "next_allowed": next_allowed if next_allowed and next_allowed > now else None}
 
 
+def _plan_allows_whatsapp(bot_id: int) -> bool:
+    from core import plans
+    from models import Account
+
+    with session_scope() as session:
+        bot = session.get(OfferBot, bot_id)
+        account = session.get(Account, bot.account_id) if bot else None
+        return bool(account and (account.is_platform or plans.spec(account.plan).whatsapp))
+
+
 def claim_next(bot_id: int) -> tuple[WaJob | None, str]:
     """Próxima oferta para o WhatsApp do bot respeitando TODOS os limites. Retorna (job, motivo)."""
     from offers import bots as bot_service
@@ -282,6 +292,8 @@ def claim_next(bot_id: int) -> tuple[WaJob | None, str]:
         wa = wa_config(bot, cfg)
     if not wa.ready:
         return None, "desligado"
+    if not _plan_allows_whatsapp(bot_id):
+        return None, "plano sem WhatsApp"
     if not cfg.active_now(now):
         return None, "fora do horário ativo"
 

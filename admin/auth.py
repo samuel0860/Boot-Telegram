@@ -136,6 +136,10 @@ def authenticate(session: Session, username: str, password: str, ip: str | None)
     return admin, None
 
 
+GOOGLE_NOT_LINKED = ("Esta conta Google ainda não tem acesso. Crie sua conta grátis ou, se já tem uma, entre com "
+                     "usuário e senha e conecte o Google em Minha conta.")
+
+
 def google_admin(session: Session, ident, ip: str | None) -> tuple[AdminUser | None, str | None]:
     """Administrador da conta Google (já conferida). Procura pelo identificador do Google; se ainda não
     houver vínculo, aceita o administrador com o MESMO e-mail (verificado pelo Google) e vincula.
@@ -155,8 +159,7 @@ def google_admin(session: Session, ident, ip: str | None) -> tuple[AdminUser | N
     if admin is None:
         log_event(session, "admin_login_failed", ip_address=ip, method="google", email=ident.email[:120])
         session.commit()
-        return None, ("Esta conta Google não está ligada a nenhum acesso. Entre com usuário e senha e "
-                      "conecte o Google em Minha conta.")
+        return None, GOOGLE_NOT_LINKED
     if not admin.is_active or (admin.locked_until and admin.locked_until > utcnow()):
         session.commit()
         return None, "Este acesso está desativado ou bloqueado no momento."

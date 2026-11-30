@@ -100,6 +100,11 @@ def nav_context(admin: AdminUser | None = None) -> dict[str, Any]:
                 # o bot de vendas ainda é um só (o da conta principal); por cliente vem numa etapa seguinte
                 "sales": account_id == tenancy.PRIMARY_ACCOUNT_ID,
             }
+            nav_plan = None
+            if account is not None and not account.is_platform and plan.daily_posts is not None:
+                from core.audit import utcnow as _now
+
+                nav_plan = {"name": plan.name, **plans.quota(session, plan, _now(), account.id)}
             values = settings_service.get_all(session)
             bots = [
                 {"id": b.id, "name": b.name, "on": b.is_active, "username": b.telegram_username}
@@ -107,6 +112,7 @@ def nav_context(admin: AdminUser | None = None) -> dict[str, Any]:
             ]
         return {
             "nav_account": nav_account,
+            "nav_plan": nav_plan,
             "nav_sales": {
                 "username": settings.telegram_bot_username if nav_account["sales"] else "",
                 "online": alert_service.bot_online(values),
@@ -117,7 +123,7 @@ def nav_context(admin: AdminUser | None = None) -> dict[str, Any]:
             },
         }
     except Exception:  # noqa: BLE001 - o menu nunca pode derrubar a página
-        return {"nav_account": None, "nav_sales": {"username": "", "online": False},
+        return {"nav_account": None, "nav_plan": None, "nav_sales": {"username": "", "online": False},
                 "nav_offers": {"online": False, "bots": []}}
 
 

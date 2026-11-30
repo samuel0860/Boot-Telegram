@@ -81,7 +81,7 @@ def test_client_sees_only_own_data(two_accounts):
 
 def test_plan_limits(two_accounts):
     with session_scope() as s:
-        s.get(Account, two_accounts["other"]).plan = "start"     # 1 bot, sem WhatsApp
+        s.get(Account, two_accounts["other"]).plan = "gratis"    # 1 bot, sem WhatsApp
     with TestClient(__import__("app").app) as c:
         _login(c, "maria@cliente.com")
         tok = _tok(c, "/admin/offers/bots")

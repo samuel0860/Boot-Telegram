@@ -43,6 +43,7 @@
     <nav class="nav" aria-label="Menu principal">
       {{ navlink('/admin/', 'dashboard', 'Dashboard') }}
       {{ navlink('/admin/finance', 'wallet', 'Financeiro') }}
+      {{ navlink('/admin/billing', 'zap', 'Meu plano') }}
 
       {#- ================= MÓDULO 1: BOT DE VENDAS ================= -#}
       <div class="nav-module mod-sales">
@@ -138,6 +139,12 @@
       {% for f in flashes %}
         <div class="alert alert-{{ f.kind }}">{{ icon('check' if f.kind == 'ok' else 'alert') }}<span>{{ f.message }}</span></div>
       {% endfor %}
+      {% if nav_plan and request.url.path != '/admin/billing' %}
+      <div class="plan-banner {{ 'reached' if nav_plan.reached }}">{{ icon('zap') }}
+        <span>{% if nav_plan.reached %}<b>Limite de hoje atingido:</b> {{ nav_plan.used }} de {{ nav_plan.limit }} posts no plano {{ nav_plan.name }}. As ofertas ficam na fila até amanhã.
+          {% else %}Plano <b>{{ nav_plan.name }}</b>: {{ nav_plan.used }} de {{ nav_plan.limit }} posts hoje.{% endif %} No Pro os posts são sem limite.</span>
+        <a class="btn btn-sm" href="/admin/billing">Ver planos</a></div>
+      {% endif %}
       {% block content %}{% endblock %}
     </main>
   </div>

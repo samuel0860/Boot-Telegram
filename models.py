@@ -137,7 +137,7 @@ class Account(TimestampMixin, Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     email: Mapped[str | None] = mapped_column(String(255), index=True)
-    plan: Mapped[str] = mapped_column(String(32), nullable=False, server_default="pro")
+    plan: Mapped[str] = mapped_column(String(32), nullable=False, server_default="gratis")
     status: Mapped[AccountStatus] = mapped_column(
         _enum(AccountStatus, "account_status"), nullable=False, default=AccountStatus.ACTIVE,
         server_default=AccountStatus.ACTIVE.value)

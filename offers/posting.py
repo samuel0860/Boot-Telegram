@@ -65,12 +65,30 @@ def claim_next_post(bot_id: int) -> PostJob | None:
         )
         if post is None:
             return None
+        if _daily_limit_reached(session, bot, now):
+            return None
         # marca já como publicada (evita post duplicado); em caso de erro vira "failed"
         post.status = OfferStatus.POSTED
         post.posted_at = now
         offer = session.get(PromoOffer, post.offer_id)
         link = tracking.link_for(offer, cfg, bot_id, "telegram", now)
         return PostJob(post.id, offer.id, bot_id, targets, telegram_caption(offer, cfg, link), offer.image_url, link)
+
+
+def _daily_limit_reached(session, bot: OfferBot, now) -> bool:
+    """Plano com limite de posts por dia (Grátis): segura a fila até virar o dia ou o cliente assinar."""
+    from core import plans
+    from models import Account
+
+    account = session.get(Account, bot.account_id)
+    plan = plans.spec(account.plan if account else None)
+    if account is None or account.is_platform or plan.daily_posts is None:
+        return False
+    q = plans.quota(session, plan, now, bot.account_id)
+    if q["reached"] and (bot.state or {}).get("plan_limit_day") != now.date().isoformat():
+        bot.state = {**(bot.state or {}), "plan_limit_day": now.date().isoformat()}
+        log_event(session, "plan_daily_limit", bot_id=bot.id, limit=plan.daily_posts)
+    return q["reached"]
 
 
 def finish_post(post_id: int, sent: list[dict], errors: list[str]) -> None:

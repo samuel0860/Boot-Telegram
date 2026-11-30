@@ -119,6 +119,43 @@ def login_google(body: GoogleIn, request: Request, db: Session = Depends(get_db)
         return _session_out(db, admin, body.device, "google", ip)
 
 
+class SignupAccountIn(BaseModel):
+    name: str = Field("", max_length=120)
+    email: str = Field("", max_length=255, description="Não precisa com id_token (vem do Google)")
+    phone: str = Field(max_length=30)
+    document: str = Field(max_length=30, description="CPF ou CNPJ")
+    password: str = Field("", max_length=256, description="Não precisa com id_token")
+    id_token: str | None = Field(None, max_length=4096, description="Criar conta com Google")
+    accept_terms: bool = False
+    device: str = Field("Aplicativo", max_length=120)
+
+
+@router.post("/auth/signup", status_code=201)
+def create_account(body: SignupAccountIn, request: Request, db: Session = Depends(get_db)):
+    """Cria a conta (plano Grátis) e já devolve o token do aparelho."""
+    from core import signup
+
+    ip = client_ip(request)
+    google = None
+    if body.id_token:
+        if not settings.google_audiences:
+            raise err(503, "O login com Google ainda não foi configurado no servidor.", "google_not_configured")
+        try:
+            google = google_auth.verify_id_token(body.id_token, settings.google_audiences)
+        except google_auth.GoogleAuthError as exc:
+            raise unauthorized(str(exc), "google_invalid") from exc
+    with tenancy.unscoped():
+        try:
+            admin = signup.create_account(db, name=body.name, email=body.email, phone=body.phone,
+                                          document=body.document, password=body.password,
+                                          accept_terms=body.accept_terms, ip=ip, google=google)
+        except signup.SignupError as exc:
+            db.rollback()
+            raise HTTPException(422, detail={"message": str(exc), "code": "signup_invalid",
+                                             "errors": exc.errors}) from exc
+        return _session_out(db, admin, body.device, "google" if google else "senha", ip)
+
+
 @router.post("/auth/logout", status_code=204)
 def logout(user: ApiUser = Depends(api_user_any), db: Session = Depends(get_db)):
     api_tokens.revoke(db, user.admin_id, user.token_id)
@@ -148,8 +185,37 @@ def _me(db: Session, admin: AdminUser) -> dict:
         "signup": {"missing": lgpd.missing(admin, account), "terms_version": lgpd.terms_version(),
                    "terms_accepted_at": iso(admin.terms_accepted_at),
                    "terms_url": f"{settings.public_base_url}/termos", "privacy_url": f"{settings.public_base_url}/privacidade"},
+        "plan": _plan_out(db, account),
         "app_name": settings.app_name,
     }
+
+
+def _plan_out(db: Session, account: Account | None) -> dict | None:
+    from core import plans
+
+    if account is None:
+        return None
+    p = plans.spec(account.plan)
+    q = plans.quota(db, p, utcnow(), account.id)
+    if account.is_platform:
+        q = {**q, "limit": None, "left": None, "reached": False}
+    return {"key": p.key, "name": p.name, "price": p.price, "max_offer_bots": p.max_offer_bots,
+            "whatsapp": p.whatsapp, "daily_posts": None if account.is_platform else p.daily_posts,
+            "posts_today": q["used"], "posts_left": q["left"], "limit_reached": q["reached"],
+            "paid_until": iso(account.paid_until)}
+
+
+@router.get("/plans")
+def plans_view(user: ApiUser = Depends(api_user_any), db: Session = Depends(get_db)):
+    """Planos para a tela "Meu plano" do app. checkout_url vazio = pagamento online ainda não configurado."""
+    from core import plans
+
+    account = db.get(Account, user.account_id)
+    return {"current": _plan_out(db, account),
+            "plans": [{"key": p.key, "name": p.name, "price": p.price, "tagline": p.tagline,
+                       "features": list(p.features), "max_offer_bots": p.max_offer_bots, "whatsapp": p.whatsapp,
+                       "daily_posts": p.daily_posts, "checkout_url": p.checkout_url or None}
+                      for p in plans.PLANS.values()]}
 
 
 class SignupIn(BaseModel):

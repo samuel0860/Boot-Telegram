@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from admin import totp
 from admin.auth import (
+    GOOGLE_NOT_LINKED,
     authenticate,
     client_ip,
     complete_login,
@@ -128,6 +129,12 @@ def google_callback(request: Request, code: str = "", state: str = "", db: Sessi
         return redirect(back)
 
     admin, error = google_admin(db, ident, ip)
+    if admin is None and error == GOOGLE_NOT_LINKED:
+        # conta Google nova: vai para o cadastro com nome e e-mail do Google já preenchidos
+        request.session["google_signup"] = {"sub": ident.sub, "email": ident.email, "name": ident.name,
+                                            "exp": int(time.time()) + 1800}
+        flash(request, "Falta pouco: complete o cadastro para criar sua conta com o Google.")
+        return redirect("/admin/signup")
     if admin is None:
         flash(request, error, "error")
         return redirect("/admin/login")
