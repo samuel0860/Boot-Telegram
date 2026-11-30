@@ -1,88 +1,71 @@
 {% extends "admin/base.html" %}
-{% from "admin/_macros.html" import status, page_header, csrf with context %}
+{% from "admin/_macros.html" import status, page_header, csrf, money_chart with context %}
 {% from "admin/_icons.html" import icon with context %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-{% call page_header('Olá, ' ~ admin.username ~ '!', 'Resumo do seu negócio e do que ainda falta configurar.') %}{% endcall %}
+{% call page_header('Olá, ' ~ admin.username ~ '!', 'Seus ganhos e o que os bots estão fazendo agora.') %}
+  {% if shopee %}<form method="post" action="/admin/offers/stats/shopee-refresh">{{ csrf() }}<input type="hidden" name="back" value="/admin/">
+    <button class="btn btn-secondary" data-loading="Atualizando...">{{ icon('repeat') }}Atualizar</button></form>{% endif %}
+  <a class="btn" href="/admin/offers">{{ icon('link') }}Postar pelo link</a>
+{% endcall %}
 
-{# ---------------- Serviços ---------------- #}
-<div class="service-row">
-  <div class="service"><span class="status-dot {{ 'on' if sales_online }}"></span>
-    <div><b>Bot de vendas</b><small>{{ 'online' if sales_online else 'offline ou iniciando' }}</small></div></div>
-  <div class="service"><span class="status-dot {{ 'on' if payments_configured }}"></span>
-    <div><b>Pagamentos ({{ gateway }})</b><small>{{ 'configurado' if payments_configured else 'não configurado' }}</small></div></div>
-  <a class="service" href="/admin/offers/bots"><span class="status-dot {{ 'on' if offers_online }}"></span>
-    <div><b>Módulo de ofertas</b><small>{{ 'online' if offers_online else 'offline ou iniciando' }}</small></div></a>
-  <a class="service" href="/admin/offers/bots"><span class="status-dot {{ 'on' if offers.active }}"></span>
-    <div><b>Bots de ofertas</b><small>{{ offers.active }} de {{ offers.bots }} ligado{{ 's' if offers.active != 1 }}</small></div></a>
+{# ---------------- Blocos coloridos ---------------- #}
+{%- set today = shopee.today if shopee else none -%}
+<div class="tiles">
+  <a class="tile tone-violet" href="/admin/finance?period=hoje"><span class="tile-ic">{{ icon('dollar') }}</span>
+    <span class="tile-label">Comissão hoje</span><b>{{ today.commission|brl if today else '—' }}</b><small>{{ 'Shopee · estimada' if today else 'conecte a Shopee' }}</small></a>
+  <a class="tile tone-coral" href="/admin/finance?period=hoje"><span class="tile-ic">{{ icon('cart') }}</span>
+    <span class="tile-label">Pedidos hoje</span><b>{{ today.orders if today else '—' }}</b><small>pelos seus links</small></a>
+  <a class="tile tone-green" href="/admin/finance?period=30"><span class="tile-ic">{{ icon('trending') }}</span>
+    <span class="tile-label">Ganho em 30 dias</span><b>{{ fin.total|brl }}</b><small>comissões + vendas</small></a>
+  <a class="tile tone-amber" href="/admin/offers?status=posted"><span class="tile-ic">{{ icon('send') }}</span>
+    <span class="tile-label">Posts em 24h</span><b>{{ offers.posted_24h }}</b><small>{{ offers.wa_24h }} no WhatsApp</small></a>
+  <a class="tile tone-indigo" href="/admin/offers/bots"><span class="tile-ic">{{ icon('zap') }}</span>
+    <span class="tile-label">Bots ligados</span><b>{{ offers.active }}/{{ offers.bots }}</b><small>{{ 'módulo online' if offers_online else 'módulo sem sinal' }}</small></a>
 </div>
 
-{# ---------------- Primeiros passos ---------------- #}
-{% if setup_done < setup|length %}
-<section class="card onboarding">
-  <div class="onboarding-head">
-    <div><h2>Primeiros passos</h2><p class="hint">Complete as etapas para colocar tudo para funcionar.</p></div>
-    <div class="progress-wrap">
-      <span><b>{{ setup_done }}</b> de {{ setup|length }}</span>
-      <progress value="{{ setup_done }}" max="{{ setup|length }}"></progress>
-    </div>
-  </div>
-  <ul class="setup-list">
-    {% for done, title, desc, link, link_text, optional, module in setup %}
-    <li class="{{ 'done' if done }}">
-      <span class="setup-check">{{ icon('check') if done else '' }}</span>
-      <div class="setup-text"><b>{{ title }}</b><span class="module-tag">{{ module }}</span>{% if optional %} <span class="badge badge-muted">opcional</span>{% endif %}
-        <small>{{ desc }}</small></div>
-      {% if not done and link %}<a class="btn btn-sm btn-secondary" href="{{ link }}">{{ link_text }}</a>
-      {% elif not done %}<span class="hint">veja o GUIA.md</span>{% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-</section>
+{% if shopee and shopee.report.error and not shopee.report.available %}
+<div class="alert alert-warn">{{ icon('alert') }}<span>Não consegui ler o relatório da Shopee: {{ shopee.report.error }}</span></div>
 {% endif %}
-
 {% if not webhook_configured and payments_configured %}<div class="alert alert-warn">{{ icon('alert') }}<span><b>Webhook sem assinatura:</b> configure <code>MP_WEBHOOK_SECRET</code>. Até lá, pagamentos são confirmados pela verificação periódica.</span></div>{% endif %}
 
-{# ---------------- Números ---------------- #}
-<h2 class="section-title">Vendas · bot próprio</h2>
-<div class="kpis">
-  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Receita do bot de vendas (30 dias)</span><span class="kpi-icon ok">{{ icon('trending') }}</span></div>
-    <span class="kpi-value">{{ stats.revenue_30d|brl }}</span><span class="kpi-sub">{{ stats.paid_30d }} venda{{ 's' if stats.paid_30d != 1 }}</span></div>
-  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Usuários no bot</span><span class="kpi-icon info">{{ icon('users') }}</span></div>
-    <span class="kpi-value">{{ stats.users }}</span><span class="kpi-sub">+{{ stats.users_30d }} nos últimos 30 dias</span></div>
-  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Acessos ativos</span><span class="kpi-icon ok">{{ icon('repeat') }}</span></div>
-    <span class="kpi-value">{{ stats.active_subs }}</span><span class="kpi-sub">{{ stats.pending_orders }} pedido{{ 's' if stats.pending_orders != 1 }} aguardando PIX</span></div>
+<div class="dash-grid">
+  <section class="card">
+    <div class="chart-head">
+      <h2>Ganhos diários</h2>
+      <a class="btn btn-sm btn-secondary" href="/admin/finance">Ver financeiro</a>
+    </div>
+    {% if fin.chart %}{{ money_chart(fin.chart, table=False) }}{% endif %}
+    <ul class="legend mt-2"><li><span class="swatch s-shopee-fin"></span>Comissão Shopee</li><li><span class="swatch s-vendas"></span>Vendas do bot</li></ul>
+  </section>
+
+  <section class="card">
+    {% if setup_done < setup|length %}
+    <div class="chart-head"><h2>Primeiros passos</h2><span class="hint">{{ setup_done }} de {{ setup|length }}</span></div>
+    <div class="progress mb-3"><span class="w-{{ ((setup_done / setup|length) * 10)|round|int * 10 }}"></span></div>
+    <ul class="steps-check">
+      {% for done, title, desc, link, link_text, optional, module in setup %}
+      <li class="{{ 'done' if done }}"><span class="dot-check">{{ icon('check') if done else '' }}</span>
+        <div><b>{% if not done and link %}<a href="{{ link }}">{{ title }}</a>{% else %}{{ title }}{% endif %}</b>
+          <small>{{ desc }}{% if optional %} · opcional{% endif %}</small></div></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="chart-head"><h2>Serviços</h2></div>
+    <ul class="steps-check">
+      <li class="{{ 'done' if offers_online }}"><span class="dot-check">{{ icon('check') if offers_online else '' }}</span><div><b>Módulo de ofertas</b><small>{{ 'online' if offers_online else 'offline ou iniciando' }}</small></div></li>
+      <li class="{{ 'done' if sales_online }}"><span class="dot-check">{{ icon('check') if sales_online else '' }}</span><div><b>Bot de vendas</b><small>{{ 'online' if sales_online else 'offline ou iniciando' }}</small></div></li>
+      <li class="{{ 'done' if payments_configured }}"><span class="dot-check">{{ icon('check') if payments_configured else '' }}</span><div><b>Pagamentos ({{ gateway }})</b><small>{{ 'configurado' if payments_configured else 'não configurado' }}</small></div></li>
+    </ul>
+    {% endif %}
+  </section>
 </div>
 
-{% if shopee %}
-{%- set r = shopee.report -%}
-<div class="page-header mb-3"><h2 class="section-title mb-0">Resultado na Shopee · seus links de afiliado</h2>
-  <form method="post" action="/admin/offers/stats/shopee-refresh">{{ csrf() }}<input type="hidden" name="back" value="/admin/">
-    <button class="btn btn-sm btn-secondary" data-loading="Atualizando...">{{ icon('repeat') }}Atualizar agora</button></form></div>
-{% if shopee.today %}
-<div class="kpis">
-  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Pedidos hoje</span><span class="kpi-icon ok">{{ icon('cart') }}</span></div>
-    <span class="kpi-value">{{ shopee.today.orders }}</span><span class="kpi-sub">{% if shopee.today.cancelled %}{{ shopee.today.cancelled }} cancelado(s) · {% endif %}cliques: veja no app da Shopee</span></div>
-  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Comissão estimada hoje</span><span class="kpi-icon ok">{{ icon('dollar') }}</span></div>
-    <span class="kpi-value">{{ shopee.today.commission|brl }}</span><span class="kpi-sub">pendentes + concluídos</span></div>
-  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Últimos 7 dias</span><span class="kpi-icon info">{{ icon('trending') }}</span></div>
-    <span class="kpi-value">{{ shopee.week.commission|brl }}</span><span class="kpi-sub">{{ shopee.week.orders }} pedido{{ 's' if shopee.week.orders != 1 }} · <a href="/admin/offers/stats">detalhes</a></span></div>
-</div>
-<p class="hint mb-3">{{ icon('info') }} Atualizado {{ r.fetched_at|ago }}. A Shopee costuma mostrar o pedido no relatório alguns minutos depois da compra; a comissão só é paga quando o pedido é concluído.</p>
-{% else %}
-<div class="alert alert-warn">{{ icon('alert') }}<span>Não consegui ler o relatório da Shopee{% if r.error %}: {{ r.error }}{% endif %}. Clique em “Atualizar agora” ou confira as credenciais em <a href="/admin/offers/settings">Lojas e APIs</a>.</span></div>
-{% endif %}
-{% endif %}
-
-<h2 class="section-title">Ofertas · afiliados</h2>
-<div class="kpis">
-  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Publicadas (24h)</span><span class="kpi-icon info">{{ icon('megaphone') }}</span></div>
-    <span class="kpi-value">{{ offers.posted_24h }}</span><span class="kpi-sub">Telegram · {{ offers.wa_24h }} no WhatsApp</span></div>
-  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Aguardando aprovação</span><span class="kpi-icon warn">{{ icon('clock') }}</span></div>
-    <span class="kpi-value">{{ offers.waiting }}</span><span class="kpi-sub"><a href="/admin/offers">ver ofertas</a></span></div>
-  <div class="kpi {{ 'alert' if stats.undelivered or stats.failed_webhooks or offers.failed }}"><div class="kpi-top"><span class="kpi-label">Precisa de atenção</span><span class="kpi-icon {{ 'danger' if stats.undelivered or stats.failed_webhooks or offers.failed }}">{{ icon('alert') }}</span></div>
-    <span class="kpi-value">{{ stats.undelivered + stats.failed_webhooks + offers.failed }}</span>
-    <span class="kpi-sub">entregas, pagamentos e posts com erro</span></div>
+<div class="dash-row">
+  <a class="mini-card" href="/admin/offers?status=new"><span class="mini-ic tone-amber">{{ icon('clock') }}</span><div><b>{{ offers.waiting }}</b><small>ofertas aguardando</small></div></a>
+  <a class="mini-card" href="/admin/offers?status=failed"><span class="mini-ic tone-coral">{{ icon('alert') }}</span><div><b>{{ stats.undelivered + stats.failed_webhooks + offers.failed }}</b><small>precisam de atenção</small></div></a>
+  <a class="mini-card" href="/admin/finance?period=30"><span class="mini-ic tone-green">{{ icon('cart') }}</span><div><b>{{ stats.revenue_30d|brl }}</b><small>vendas do bot em 30 dias</small></div></a>
+  <a class="mini-card" href="/admin/users"><span class="mini-ic tone-indigo">{{ icon('users') }}</span><div><b>{{ stats.users }}</b><small>clientes no bot de vendas</small></div></a>
 </div>
 
 <div class="page-header mb-3"><h2 class="section-title mb-0">Últimos pedidos</h2><a class="btn btn-sm btn-secondary" href="/admin/orders">Ver todos</a></div>

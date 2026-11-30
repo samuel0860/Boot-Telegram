@@ -16,13 +16,13 @@
 {% endif %}
 
 {% if cards %}
-<div class="kpis">
-  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Bots ligados</span><span class="kpi-icon ok">{{ icon('zap') }}</span></div>
-    <span class="kpi-value">{{ totals.active }} <small class="kpi-of">de {{ cards|length }}</small></span><span class="kpi-sub">{{ totals.groups }} {{ 'canal ou grupo' if totals.groups == 1 else 'canais e grupos' }} no total</span></div>
-  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Publicadas nas últimas 24h</span><span class="kpi-icon info">{{ icon('send') }}</span></div>
-    <span class="kpi-value">{{ totals.posted_24h }}</span><span class="kpi-sub">Telegram · {{ totals.wa_24h }} no WhatsApp · {{ totals.queued }} na fila</span></div>
-  <div class="kpi {{ 'alert' if totals.attention }}"><div class="kpi-top"><span class="kpi-label">Precisam de atenção</span><span class="kpi-icon {{ 'warn' if totals.attention else 'ok' }}">{{ icon('alert' if totals.attention else 'check') }}</span></div>
-    <span class="kpi-value">{{ totals.attention }}</span><span class="kpi-sub">{{ 'veja os avisos nos cartões abaixo' if totals.attention else 'tudo certo por aqui' }}</span></div>
+<div class="tiles tiles-3">
+  <div class="tile tone-violet"><span class="tile-ic">{{ icon('zap') }}</span>
+    <span class="tile-label">Bots ligados</span><b>{{ totals.active }} de {{ cards|length }}</b><small>{{ totals.groups }} {{ 'canal ou grupo' if totals.groups == 1 else 'canais e grupos' }} no total</small></div>
+  <div class="tile tone-indigo"><span class="tile-ic">{{ icon('send') }}</span>
+    <span class="tile-label">Publicadas nas últimas 24h</span><b>{{ totals.posted_24h }}</b><small>Telegram · {{ totals.wa_24h }} no WhatsApp · {{ totals.queued }} na fila</small></div>
+  <div class="tile {{ 'tone-coral' if totals.attention else 'tone-green' }}"><span class="tile-ic">{{ icon('alert' if totals.attention else 'check') }}</span>
+    <span class="tile-label">Precisam de atenção</span><b>{{ totals.attention }}</b><small>{{ 'veja os avisos nos cartões abaixo' if totals.attention else 'tudo certo por aqui' }}</small></div>
 </div>
 
 {% if admin.is_superuser %}
@@ -43,7 +43,7 @@
   {%- set b = c.bot -%}
   <article class="card central-card level-{{ c.level }}">
     <header class="central-head">
-      <span class="bot-avatar big">{{ (b.name or '?')[0]|upper }}</span>
+      <span class="bot-avatar big robot">{{ icon('robot') }}</span>
       <div class="central-name">
         <a href="/admin/offers/bots/{{ b.id }}"><b>{{ b.name }}</b></a>
         <small>{{ '@' ~ b.telegram_username if b.telegram_username else 'sem token do Telegram' }}{% if c.stores %} · {{ c.stores|join(', ') }}{% endif %}</small>

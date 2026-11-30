@@ -65,7 +65,8 @@ def _local_day(dt: datetime) -> date:
 
 
 def build(session: Session, rows: list[dict] | None, period: str, now: datetime, *,
-          shopee_connected: bool = False, other_stores: dict[str, bool] | None = None) -> dict:
+          shopee_connected: bool = False, other_stores: dict[str, bool] | None = None,
+          chart_size: tuple[int, int] = (W, H)) -> dict:
     today = _local_day(now)
     start, end, period = period_range(period, today)
     since = datetime.combine(start, datetime.min.time(), tzinfo=TZ)
@@ -143,7 +144,7 @@ def build(session: Session, rows: list[dict] | None, period: str, now: datetime,
         "plans": plans.most_common(5),
         "published": published,
         "stores": stores,
-        "chart": _chart(per_day, start, end) if days_in_period > 1 else None,
+        "chart": _chart(per_day, start, end, *chart_size) if days_in_period > 1 else None,
     }
 
 
@@ -154,12 +155,12 @@ def _nice_max(value: Decimal) -> Decimal:
     return value
 
 
-def _chart(per_day: dict, start: date, end: date) -> dict:
+def _chart(per_day: dict, start: date, end: date, w: int = W, h: int = H) -> dict:
     days = (end - start).days + 1
     top = max((v["shopee"] + v["vendas"] for v in per_day.values()), default=ZERO)
     y_max = _nice_max(top) if top > 0 else Decimal(10)
-    plot_h = H - PAD_T - PAD_B
-    slot = (W - PAD_L - PAD_R) / days
+    plot_h = h - PAD_T - PAD_B
+    slot = (w - PAD_L - PAD_R) / days
     bar_w = max(min(slot - 2, 26), 2)
     every = 1 if days <= 7 else (5 if days <= 31 else 15)
     bars = []
@@ -169,7 +170,7 @@ def _chart(per_day: dict, start: date, end: date) -> dict:
         x = PAD_L + i * slot + (slot - bar_w) / 2
         bar = Bar(d, vals["shopee"] + vals["vendas"], round(x, 1), round(bar_w, 1),
                   show_label=(days - 1 - i) % every == 0)
-        y = H - PAD_B
+        y = h - PAD_B
         for key, label in (("shopee", "Comissão Shopee"), ("vendas", "Vendas do bot")):
             v = vals[key]
             if v <= 0:
@@ -179,6 +180,6 @@ def _chart(per_day: dict, start: date, end: date) -> dict:
             y -= h
             bar.segs.append(Seg(key, label, v, round(y, 1), round(max(h - gap, 1), 1)))
         bars.append(bar)
-    ticks = [(round(H - PAD_B - plot_h * f, 1), (y_max * Decimal(str(f))).quantize(Decimal("1"))) for f in (0, .5, 1)]
-    return {"bars": bars, "ticks": ticks, "width": W, "height": H, "baseline": H - PAD_B,
-            "left": PAD_L, "right": W - PAD_R}
+    ticks = [(round(h - PAD_B - plot_h * f, 1), (y_max * Decimal(str(f))).quantize(Decimal("1"))) for f in (0, .5, 1)]
+    return {"bars": bars, "ticks": ticks, "width": w, "height": h, "baseline": h - PAD_B,
+            "left": PAD_L, "right": w - PAD_R}

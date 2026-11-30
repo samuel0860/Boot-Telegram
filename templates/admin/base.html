@@ -82,7 +82,7 @@
           {% for b in obots %}
             {%- set href = '/admin/offers/bots/' ~ b.id -%}
             <a href="{{ href }}" class="nav-link nav-bot {{ 'active' if p == href or p.startswith(href ~ '/') }}" title="{{ b.name }}{{ ' · @' ~ b.username if b.username }}">
-              <span class="bot-avatar">{{ b.name[:1]|upper }}<i class="{{ 'on' if b.on }}"></i></span>
+              <span class="bot-avatar robot">{{ icon('robot') }}<i class="{{ 'on' if b.on }}"></i></span>
               <span class="nav-bot-text"><span>{{ b.name }}</span><small>{{ '@' ~ b.username if b.username else 'sem token' }}</small></span>
             </a>
           {% endfor %}

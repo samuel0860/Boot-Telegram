@@ -112,7 +112,11 @@ def dashboard(request: Request, admin: AdminUser = Depends(current_admin), db: S
     shopee = None
     if report is not None:
         shopee = {"report": report, "today": shopee_summary(db, report, 1), "week": shopee_summary(db, report, 7)}
-    return render(request, "admin/dashboard.html", admin, stats=stats, recent=recent, shopee=shopee,
+    from offers import finance
+
+    fin = finance.build(db, report.rows if report is not None and report.available else None, "30", now,
+                        chart_size=(640, 300))
+    return render(request, "admin/dashboard.html", admin, stats=stats, recent=recent, shopee=shopee, fin=fin,
                   payments_configured=settings.payments_configured, gateway=settings.payment_gateway_label,
                   webhook_configured=bool(settings.mp_webhook_secret),
                   setup=setup, setup_done=sum(1 for s in setup if s[0]), sales_online=sales_on,

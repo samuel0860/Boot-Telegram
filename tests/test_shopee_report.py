@@ -99,8 +99,8 @@ def test_panel_shows_shopee_result(fake_client):
             tok = lambda url: re.search(r'name="csrf_token" value="([^"]+)"', c.get(url).text).group(1)  # noqa: E731
             c.post("/admin/login", data={"username": "admin", "password": "SenhaForte123", "csrf_token": tok("/admin/login")})
             home = c.get("/admin/").text
-            assert "Resultado na Shopee" in home and "Pedidos hoje" in home and "R$\xa014,30" in home
-            assert "Receita do bot de vendas" in home
+            assert "Comissão hoje" in home and "Pedidos hoje" in home and "R$\xa014,30" in home
+            assert "vendas do bot em 30 dias" in home and "Ganhos diários" in home
             stats = c.get("/admin/offers/stats?days=7").text
             assert "Ofertas Tech" in stats and "Telegram" in stats and "20h" in stats and "R$\xa016,30" in stats
             views.shopee_client_factory = FakeReport(fail=True).factory()

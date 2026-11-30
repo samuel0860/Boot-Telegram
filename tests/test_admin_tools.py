@@ -192,7 +192,7 @@ def _tok(c, url):
 def test_dashboard_onboarding(panel, catalog):
     page = panel.get("/admin/").text
     assert "Primeiros passos" in page and "Vincular o seu Telegram" in page and "Bot de vendas" in page
-    assert "Módulo de ofertas" in page and "Ofertas · afiliados" in page
+    assert "Ganhos diários" in page and "Bots ligados" in page and "Posts em 24h" in page
 
 
 def test_account_link_code_page(panel):

@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% from "admin/_macros.html" import page_header, help, csrf with context %}
+{% from "admin/_macros.html" import page_header, help, csrf, money_chart with context %}
 {% from "admin/_icons.html" import icon with context %}
 {% block title %}Financeiro{% endblock %}
 {% block content %}
@@ -53,31 +53,7 @@
     <h2>Ganhos por dia</h2>
     <ul class="legend"><li><span class="swatch s-shopee-fin"></span>Comissão Shopee</li><li><span class="swatch s-vendas"></span>Vendas do bot</li></ul>
   </div>
-  {%- set c = f.chart -%}
-  <svg class="chart" viewBox="0 0 {{ c.width }} {{ c.height }}" role="img" aria-label="Ganhos por dia no período">
-    {% for y, v in c.ticks %}
-      <line class="grid-line" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ y }}" y2="{{ y }}"></line>
-      <text class="axis-label" x="{{ c.left - 6 }}" y="{{ y + 4 }}" text-anchor="end">R${{ v }}</text>
-    {% endfor %}
-    {% for bar in c.bars %}
-      <g class="bar-group">
-        <rect class="hit" x="{{ bar.x - 1 }}" y="0" width="{{ bar.w + 2 }}" height="{{ c.baseline }}"><title>{{ bar.label }}: {{ bar.total|brl }}{% for seg in bar.segs %} · {{ seg.label }} {{ seg.value|brl }}{% endfor %}</title></rect>
-        {% for seg in bar.segs %}<rect class="seg {{ 's-shopee-fin' if seg.key == 'shopee' else 's-vendas' }}" x="{{ bar.x }}" y="{{ seg.y }}" width="{{ bar.w }}" height="{{ seg.h }}" rx="2"><title>{{ bar.label }} · {{ seg.label }}: {{ seg.value|brl }}</title></rect>{% endfor %}
-        {% if bar.show_label %}<text class="axis-label" x="{{ bar.x + bar.w / 2 }}" y="{{ c.height - 6 }}" text-anchor="middle">{{ bar.label }}</text>{% endif %}
-      </g>
-    {% endfor %}
-    <line class="base-line" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ c.baseline }}" y2="{{ c.baseline }}"></line>
-  </svg>
-  <details class="table-view">
-    <summary>Ver em tabela</summary>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Dia</th><th class="num">Comissão Shopee</th><th class="num">Vendas do bot</th><th class="num">Total</th></tr></thead>
-      <tbody>{% for bar in c.bars|reverse if bar.total %}
-        {%- set by = {} -%}{%- for seg in bar.segs %}{% set _ = by.update({seg.key: seg.value}) %}{% endfor -%}
-        <tr><td>{{ bar.label }}</td><td class="num">{{ by.get('shopee', 0)|brl }}</td><td class="num">{{ by.get('vendas', 0)|brl }}</td><td class="num"><b>{{ bar.total|brl }}</b></td></tr>
-      {% endfor %}</tbody>
-    </table></div>
-  </details>
+  {{ money_chart(f.chart) }}
 </section>
 {% endif %}
 
