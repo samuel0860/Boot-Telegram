@@ -182,6 +182,48 @@ def login_2fa_submit(request: Request, code: str = Form(..., max_length=12), _cs
     return redirect("/admin/")
 
 
+# --------------------------------------------------------------------------- #
+# Esqueci minha senha
+# --------------------------------------------------------------------------- #
+@router.get("/forgot", response_class=HTMLResponse)
+def forgot_page(request: Request):
+    return render(request, "admin/forgot.html", None, step="ask", sent=False)
+
+
+@router.post("/forgot")
+def forgot_submit(request: Request, email: str = Form(..., max_length=255), _csrf: None = Depends(verify_csrf),
+                  db: Session = Depends(get_db)):
+    from core import password_reset
+
+    password_reset.request_reset(db, email, client_ip(request))
+    return render(request, "admin/forgot.html", None, step="ask", sent=True)
+
+
+@router.get("/reset", response_class=HTMLResponse)
+def reset_page(request: Request, token: str = "", db: Session = Depends(get_db)):
+    from core import password_reset
+
+    valid = password_reset.admin_for_token(db, token) is not None
+    return render(request, "admin/forgot.html", None, step="reset", token=token, valid=valid, error=None)
+
+
+@router.post("/reset")
+def reset_submit(request: Request, token: str = Form(..., max_length=500), password: str = Form(..., max_length=256),
+                 _csrf: None = Depends(verify_csrf), db: Session = Depends(get_db)):
+    from core import password_reset
+
+    admin = password_reset.admin_for_token(db, token)
+    if admin is None:
+        return render(request, "admin/forgot.html", None, step="reset", token=token, valid=False, error=None)
+    try:
+        password_reset.apply_reset(db, admin, password, client_ip(request))
+    except ValueError as exc:
+        db.rollback()
+        return render(request, "admin/forgot.html", None, step="reset", token=token, valid=True, error=str(exc))
+    flash(request, "Senha nova criada. Entre com ela.")
+    return redirect("/admin/login")
+
+
 @router.post("/logout")
 def logout(request: Request, _csrf: None = Depends(verify_csrf)):
     request.session.clear()

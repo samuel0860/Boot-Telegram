@@ -130,6 +130,19 @@ class Settings:
     company_name: str = field(default_factory=lambda: _str("COMPANY_NAME"))
     company_document: str = field(default_factory=lambda: _str("COMPANY_DOCUMENT"))
 
+    # E-mail (SMTP) — recuperação de senha, boas-vindas e acesso após a compra.
+    # Brevo: smtp-relay.brevo.com, porta 587, usuário = login SMTP da Brevo, senha = chave SMTP.
+    smtp_host: str = field(default_factory=lambda: _str("SMTP_HOST"))
+    smtp_port: int = field(default_factory=lambda: _int("SMTP_PORT", 587))
+    smtp_user: str = field(default_factory=lambda: _str("SMTP_USER"))
+    smtp_password: str = field(default_factory=lambda: _str("SMTP_PASSWORD"))
+    mail_from: str = field(default_factory=lambda: _str("MAIL_FROM"))   # ex.: Achadinho Pro <nao-responda@seudominio>
+
+    # Kiwify (cobrança dos planos). O aviso de pagamento vai para
+    # <PUBLIC_BASE_URL>/webhooks/kiwify/<KIWIFY_WEBHOOK_PATH>; KIWIFY_WEBHOOK_TOKEN confere a assinatura.
+    kiwify_webhook_path: str = field(default_factory=lambda: _str("KIWIFY_WEBHOOK_PATH"))
+    kiwify_webhook_token: str = field(default_factory=lambda: _str("KIWIFY_WEBHOOK_TOKEN"))
+
     # App (API /api/v1): validade do acesso de cada aparelho
     api_token_days: int = field(default_factory=lambda: _int("API_TOKEN_DAYS", 60))
 
@@ -137,6 +150,10 @@ class Settings:
     session_max_age_seconds: int = field(default_factory=lambda: _int("SESSION_MAX_AGE_SECONDS", 8 * 3600))
     admin_max_failed_logins: int = field(default_factory=lambda: _int("ADMIN_MAX_FAILED_LOGINS", 5))
     admin_lockout_minutes: int = field(default_factory=lambda: _int("ADMIN_LOCKOUT_MINUTES", 15))
+
+    @property
+    def mail_enabled(self) -> bool:
+        return bool(self.smtp_host and self.mail_from)
 
     @property
     def google_login_enabled(self) -> bool:

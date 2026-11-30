@@ -145,6 +145,18 @@ async def mercadopago_webhook(request: Request, client: PaymentClient = Depends(
     return PlainTextResponse(result.message, status_code=result.status_code)
 
 
+@app.post("/webhooks/kiwify/{secret}", include_in_schema=False)
+async def kiwify_webhook(secret: str, request: Request):
+    """Aviso de venda da Kiwify: sobe/baixa o plano da conta (core/kiwify.py)."""
+    from core import kiwify
+
+    body = await request.body()
+    if len(body) > 256 * 1024:
+        return PlainTextResponse("payload too large", status_code=413)
+    result = await run_in_threadpool(kiwify.handle, secret, body, dict(request.query_params))
+    return PlainTextResponse(result.message, status_code=result.status)
+
+
 @app.get("/robots.txt", include_in_schema=False)
 def robots():
     return PlainTextResponse("User-agent: *\nDisallow: /admin\n")

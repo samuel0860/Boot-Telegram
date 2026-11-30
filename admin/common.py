@@ -67,7 +67,7 @@ def current_plan(db):
     from core import plans
 
     account = current_account(db)
-    return plans.spec(account.plan if account else None)
+    return plans.for_account(account)
 
 
 templates.env.filters["brl"] = lambda v: brl(v) if v is not None else "—"
@@ -92,7 +92,7 @@ def nav_context(admin: AdminUser | None = None) -> dict[str, Any]:
             account_id = tenancy.account_or_primary()
             account = session.get(Account, account_id)
             own = session.get(Account, admin.account_id) if admin is not None else None
-            plan = plans.spec(account.plan if account else None)
+            plan = plans.for_account(account)
             nav_account = {
                 "id": account_id, "name": account.name if account else "", "plan": plan.name,
                 "platform_admin": bool(own and own.is_platform),

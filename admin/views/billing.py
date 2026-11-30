@@ -16,7 +16,7 @@ router = APIRouter()
 
 
 def plan_summary(db: Session, account) -> dict:
-    plan = plans.spec(account.plan if account else None)
+    plan = plans.for_account(account)
     return {"plan": plan, "quota": plans.quota(db, plan, utcnow(), account.id) if account else None,
             "plans": list(plans.PLANS.values()), "paid_until": account.paid_until if account else None}
 

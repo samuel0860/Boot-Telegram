@@ -59,6 +59,40 @@ def spec(plan_key: str | None) -> PlanSpec:
     return PLANS.get(key, PLANS[DEFAULT_PLAN])
 
 
+GRACE_DAYS = 3   # depois do vencimento, espera a renovação da Kiwify por alguns dias antes de voltar ao Grátis
+
+
+def for_account(account) -> PlanSpec:
+    """Plano EM VIGOR da conta: um plano pago vencido (paid_until + carência) volta a valer como Grátis."""
+    if account is None:
+        return PLANS[DEFAULT_PLAN]
+    plan = spec(account.plan)
+    if plan.is_free or account.is_platform or account.paid_until is None:
+        return plan
+    from datetime import timedelta
+
+    from core.audit import utcnow
+
+    if account.paid_until + timedelta(days=GRACE_DAYS) < utcnow():
+        return PLANS[DEFAULT_PLAN]
+    return plan
+
+
+def product_plan(product_id: str, product_name: str = "") -> PlanSpec | None:
+    """Plano do produto da Kiwify: KIWIFY_PRODUCT_PRO / KIWIFY_PRODUCT_AGENCIA (IDs separados por vírgula);
+    sem configuração, tenta pelo nome do produto (ex.: "Achadinho Pro — Agência")."""
+    for p in PLANS.values():
+        ids = {i.strip() for i in os.getenv(f"KIWIFY_PRODUCT_{p.key.upper()}", "").split(",") if i.strip()}
+        if product_id and product_id in ids:
+            return p
+    name = (product_name or "").lower()
+    if "agência" in name or "agencia" in name:
+        return PLANS["agencia"]
+    if "pro" in name.split() or name.endswith(" pro") or "plano pro" in name:
+        return PLANS["pro"]
+    return None
+
+
 def posts_today(session: Session, now: datetime, account_id: int) -> int:
     """Posts publicados hoje (horário de Brasília) pela conta — todos os bots juntos."""
     from core.tenancy import ALL_ACCOUNTS

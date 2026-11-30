@@ -18,7 +18,8 @@ from sqlalchemy.orm import Session
 
 from admin.auth import current_admin, hash_password, verify_csrf
 from admin.common import audit, flash, redirect, render
-from core import lgpd, plans
+from config import settings
+from core import kiwify, lgpd, plans
 from core.audit import utcnow
 from core.tenancy import ALL_ACCOUNTS
 from database import get_db
@@ -94,7 +95,7 @@ def platform_home(request: Request, admin: AdminUser = Depends(require_platform)
     stats = {
         "total": sum(1 for a in accounts if not a.is_platform),
         "active": sum(1 for a in accounts if not a.is_platform and a.status == AccountStatus.ACTIVE),
-        "mrr": sum(plans.spec(a.plan).price for a in accounts if not a.is_platform and a.status == AccountStatus.ACTIVE),
+        "mrr": sum(plans.for_account(a).price for a in accounts if not a.is_platform and a.status == AccountStatus.ACTIVE),
     }
     activity = _activity(db)
     stats["in_use"] = sum(1 for a in accounts if not a.is_platform and activity.get(a.id, {}).get("active"))
@@ -102,7 +103,8 @@ def platform_home(request: Request, admin: AdminUser = Depends(require_platform)
     signup = {a.id: not a.is_platform and not (a.phone and a.document_enc) for a in accounts}
     return render(request, "admin/platform.html", admin, accounts=accounts, plans=plans.PLANS, stats=stats,
                   bots=_count(db, OfferBot), admins=_count(db, AdminUser), activity=activity, signup_pending=signup,
-                  masked_doc=lgpd.masked_document,
+                  masked_doc=lgpd.masked_document, kiwify_url=kiwify.webhook_url(),
+                  mail_ok=settings.mail_enabled, checkout={k: p.checkout_url for k, p in plans.PLANS.items()},
                   new_password=request.session.pop("new_account_password", None))
 
 

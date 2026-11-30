@@ -88,4 +88,22 @@ def create_account(session: Session, *, name: str, email: str, phone: str, docum
     log_event(session, "account_signup", admin_user_id=admin.id, ip_address=ip, account_created=account.id,
               method="google" if google else "senha", terms_version=admin.terms_version)
     session.commit()
+    welcome(admin.email, account.name)
     return admin
+
+
+def welcome(email: str, name: str, password: str | None = None) -> None:
+    from config import settings
+    from core import mailer
+
+    first = (name or "").split(" ")[0]
+    lines = [f"Olá{', ' + first if first else ''}! Sua conta no {settings.app_name} está pronta.",
+             "Você começou no plano <b>Grátis</b> (1 bot no Telegram, 3 posts por dia). Quando quiser posts sem "
+             "limite e WhatsApp, assine o Pro em <b>Meu plano</b> — vale no site e no app."
+             if password is None else "Seu plano já está ativo.",
+             "Primeiro passo: crie o seu bot de ofertas e siga o Fluxo — cada bloco mostra o que falta."]
+    if password:
+        lines.insert(1, f"Entre com o e-mail <b>{email}</b> e a senha provisória <b>{password}</b>. "
+                        "Troque a senha em Minha conta depois do primeiro acesso.")
+    mailer.send(email, f"Bem-vindo ao {settings.app_name}", "Sua conta está pronta", lines,
+                ("Abrir o painel", f"{settings.public_base_url}/admin/"))

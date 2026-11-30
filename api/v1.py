@@ -156,6 +156,20 @@ def create_account(body: SignupAccountIn, request: Request, db: Session = Depend
         return _session_out(db, admin, body.device, "google" if google else "senha", ip)
 
 
+class ForgotIn(BaseModel):
+    email: str = Field(max_length=255)
+
+
+@router.post("/auth/forgot", status_code=202)
+def forgot(body: ForgotIn, request: Request, db: Session = Depends(get_db)):
+    """Manda o link de nova senha por e-mail (a troca é feita no site). Sempre 202: não revela quem tem conta."""
+    from core import password_reset
+
+    with tenancy.unscoped():
+        password_reset.request_reset(db, body.email, client_ip(request))
+    return {"message": "Se existir uma conta com esse e-mail, o link chega em instantes."}
+
+
 @router.post("/auth/logout", status_code=204)
 def logout(user: ApiUser = Depends(api_user_any), db: Session = Depends(get_db)):
     api_tokens.revoke(db, user.admin_id, user.token_id)
@@ -195,7 +209,7 @@ def _plan_out(db: Session, account: Account | None) -> dict | None:
 
     if account is None:
         return None
-    p = plans.spec(account.plan)
+    p = plans.for_account(account)
     q = plans.quota(db, p, utcnow(), account.id)
     if account.is_platform:
         q = {**q, "limit": None, "left": None, "reached": False}

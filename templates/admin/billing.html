@@ -35,5 +35,6 @@
   </article>
   {% endfor %}
 </div>
+{% if paid_until and not plan.is_free %}<p class="hint mt-3">{{ icon('repeat') }} Assinatura ativa até <b>{{ paid_until|dt }}</b> — renova sozinha na Kiwify.</p>{% endif %}
 <p class="hint mt-3">{{ icon('info') }} Use o mesmo e-mail da sua conta na hora de pagar: o plano é liberado na sua conta (site e app). Dados do cartão ficam só com a plataforma de pagamento.</p>
 {% endblock %}

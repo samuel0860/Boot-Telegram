@@ -1520,3 +1520,5 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 }
 @keyframes flow-dash-v { to { background-position: 0 10px; } }
 @media (min-width: 1280px) { .flow-canvas { overflow: visible; } }
+.label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.label-row a { font-size: 13px; font-weight: 500; }
