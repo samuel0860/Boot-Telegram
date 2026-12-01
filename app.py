@@ -20,6 +20,9 @@ from admin.auth import NotAuthenticated, SignupIncomplete
 from admin.routes import router as admin_router
 from admin.tenant_middleware import AccountMiddleware
 from api.v1 import router as api_router
+from api.v1_bots import router as api_bots_router
+from api.v1_sales import router as api_sales_router
+from api.v1_stores import router as api_stores_router
 from config import BASE_DIR, configure_logging, settings
 from core import error_reporter, tenancy
 from database import check_connection
@@ -85,6 +88,9 @@ app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 app.include_router(admin_router)
 app.include_router(api_router)   # app (Flutter): docs/API.md
+app.include_router(api_bots_router)
+app.include_router(api_stores_router)
+app.include_router(api_sales_router)
 
 
 @app.exception_handler(NotAuthenticated)
