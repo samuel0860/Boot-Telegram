@@ -1,10 +1,11 @@
 {% extends "admin/base.html" %}
 {% from "admin/_macros.html" import csrf with context %}
 {% from "admin/_icons.html" import icon with context %}
+{% from "admin/_logo.html" import logo_mark %}
 {% block title %}Criar conta{% endblock %}
 {% block auth %}
 <section class="auth-aside" aria-hidden="true">
-  <div class="auth-logo"><span class="brand-mark">{{ icon('zap') }}</span>{{ app_name }}</div>
+  <div class="auth-logo"><span class="brand-mark">{{ logo_mark() }}</span>{{ app_name }}</div>
   <div class="auth-pitch">
     <h2>Comece grátis,<br><em>hoje mesmo.</em></h2>
     <p>Crie sua conta e coloque o primeiro bot de ofertas no ar. Quando quiser mais, assine o Pro: vale no site e no app.</p>
@@ -15,9 +16,9 @@
 </section>
 
 <section class="auth-panel">
-  <div class="auth-mobile-head"><span class="brand-mark">{{ icon('zap') }}</span>{{ app_name }}</div>
+  <div class="auth-mobile-head"><span class="brand-mark">{{ logo_mark() }}</span>{{ app_name }}</div>
   <div class="auth-card">
-    <span class="brand-mark top">{{ icon('zap') }}</span>
+    <span class="brand-mark top">{{ logo_mark() }}</span>
     <h1>Criar conta grátis</h1>
     <p class="subtitle">{% if google %}Conta Google: <b>{{ google.email }}</b>. Complete os dados abaixo.{% else %}Leva menos de um minuto.{% endif %}</p>
     {% for f in flashes %}<div class="alert alert-{{ f.kind }}">{{ icon('info') }}<span>{{ f.message }}</span></div>{% endfor %}

@@ -1,10 +1,11 @@
 {% extends "admin/base.html" %}
 {% from "admin/_macros.html" import csrf with context %}
 {% from "admin/_icons.html" import icon with context %}
+{% from "admin/_logo.html" import logo_mark %}
 {% block title %}Complete seu cadastro{% endblock %}
 {% block auth %}
 <section class="auth-aside" aria-hidden="true">
-  <div class="auth-logo"><span class="brand-mark">{{ icon('zap') }}</span>{{ app_name }}</div>
+  <div class="auth-logo"><span class="brand-mark">{{ logo_mark() }}</span>{{ app_name }}</div>
   <div class="auth-pitch">
     <h2>Falta pouco para<br><em>começar.</em></h2>
     <p>Pedimos só o necessário para o contrato e a nota fiscal. Seu CPF ou CNPJ fica guardado criptografado,
@@ -15,9 +16,9 @@
 </section>
 
 <section class="auth-panel">
-  <div class="auth-mobile-head"><span class="brand-mark">{{ icon('zap') }}</span>{{ app_name }}</div>
+  <div class="auth-mobile-head"><span class="brand-mark">{{ logo_mark() }}</span>{{ app_name }}</div>
   <div class="auth-card">
-    <span class="brand-mark top">{{ icon('zap') }}</span>
+    <span class="brand-mark top">{{ logo_mark() }}</span>
     <h1>Complete seu cadastro</h1>
     <p class="subtitle">Olá, {{ admin.username }}! Confirme seus dados para liberar o painel e o app.</p>
     {% for e in errors %}<div class="alert alert-error">{{ icon('alert') }}<span>{{ e }}</span></div>{% endfor %}

@@ -1,9 +1,10 @@
 {% extends "admin/base.html" %}
 {% from "admin/_icons.html" import icon with context %}
+{% from "admin/_logo.html" import logo_mark %}
 {% block title %}Entrar{% endblock %}
 {% block auth %}
 <section class="auth-aside" aria-hidden="true">
-  <div class="auth-logo"><span class="brand-mark">{{ icon('zap') }}</span>{{ app_name }}</div>
+  <div class="auth-logo"><span class="brand-mark">{{ logo_mark() }}</span>{{ app_name }}</div>
 
   <div class="auth-pitch">
     <h2>Suas vendas e ofertas,<br><em>num só painel.</em></h2>
@@ -20,9 +21,9 @@
 </section>
 
 <section class="auth-panel">
-  <div class="auth-mobile-head"><span class="brand-mark">{{ icon('zap') }}</span>{{ app_name }}</div>
+  <div class="auth-mobile-head"><span class="brand-mark">{{ logo_mark() }}</span>{{ app_name }}</div>
   <div class="auth-card">
-    <span class="brand-mark top">{{ icon('zap') }}</span>
+    <span class="brand-mark top">{{ logo_mark() }}</span>
 
     {% for f in flashes %}
       <div class="alert alert-{{ f.kind }}">{{ icon('check' if f.kind == 'ok' else 'alert') }}<span>{{ f.message }}</span></div>

@@ -1,4 +1,5 @@
 {% from "admin/_icons.html" import icon with context %}
+{% from "admin/_logo.html" import logo_mark %}
 {%- macro navlink(href, ic, text, prefix=None) -%}
 {%- set p = request.url.path -%}
 {%- set active = (p == href) if prefix is none else p.startswith(prefix) -%}
@@ -37,7 +38,7 @@
 <div class="shell">
   <aside class="sidebar" id="sidebar">
     <a class="brand" href="/admin/">
-      <span class="brand-mark">{{ icon('zap') }}</span>
+      <span class="brand-mark">{{ logo_mark() }}</span>
       <span class="brand-text">{{ app_name }}<small>Bots de ofertas e vendas</small></span>
     </a>
     <nav class="nav" aria-label="Menu principal">

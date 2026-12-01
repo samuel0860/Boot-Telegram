@@ -1,16 +1,17 @@
 {% extends "admin/base.html" %}
 {% from "admin/_macros.html" import csrf with context %}
 {% from "admin/_icons.html" import icon with context %}
+{% from "admin/_logo.html" import logo_mark %}
 {% block title %}{{ 'Nova senha' if step == 'reset' else 'Esqueci minha senha' }}{% endblock %}
 {% block auth %}
 <section class="auth-aside" aria-hidden="true">
-  <div class="auth-logo"><span class="brand-mark">{{ icon('zap') }}</span>{{ app_name }}</div>
+  <div class="auth-logo"><span class="brand-mark">{{ logo_mark() }}</span>{{ app_name }}</div>
   <div class="auth-pitch"><h2>Acontece com<br><em>todo mundo.</em></h2>
     <p>Mandamos um link para o seu e-mail. Em 1 minuto você cria uma senha nova e volta para os seus bots.</p></div>
   <div class="auth-copy">{{ app_name }}</div>
 </section>
 <section class="auth-panel">
-  <div class="auth-mobile-head"><span class="brand-mark">{{ icon('zap') }}</span>{{ app_name }}</div>
+  <div class="auth-mobile-head"><span class="brand-mark">{{ logo_mark() }}</span>{{ app_name }}</div>
   <div class="auth-card">
     <span class="brand-mark top">{{ icon('lock') }}</span>
     {% if step == 'ask' %}

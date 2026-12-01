@@ -142,3 +142,18 @@ def test_finance_summary_and_page(fake_client):
             assert c.get("/admin/finance?period=hoje").status_code == 200
     finally:
         views.shopee_client_factory = old
+
+
+def test_finance_chart_bars_stay_inside_the_chart():
+    """Regressão: a barra de um dia não pode passar da escala nem vazar para baixo do eixo."""
+    from offers import finance
+
+    rows = shopee_report.to_rows(PAGES[0] + PAGES[1])
+    with session_scope() as s:
+        f = finance.build(s, rows, "30", utcnow(), chart_size=(640, 300))
+    c = f["chart"]
+    assert c["height"] == 300 and c["baseline"] == 300 - finance.PAD_B
+    assert c["ticks"][-1][1] == 20                    # R$ 14,30 no dia -> escala até R$ 20
+    for bar in c["bars"]:
+        for seg in bar.segs:
+            assert finance.PAD_T <= seg.y and seg.y + seg.h <= c["baseline"] + 0.1

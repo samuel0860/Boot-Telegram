@@ -175,10 +175,10 @@ def _chart(per_day: dict, start: date, end: date, w: int = W, h: int = H) -> dic
             v = vals[key]
             if v <= 0:
                 continue
-            h = float(v) * plot_h / float(y_max)
+            seg_h = float(v) * plot_h / float(y_max)     # não reaproveitar "h" (é a altura do gráfico)
             gap = 2 if bar.segs else 0
-            y -= h
-            bar.segs.append(Seg(key, label, v, round(y, 1), round(max(h - gap, 1), 1)))
+            y -= seg_h
+            bar.segs.append(Seg(key, label, v, round(y, 1), round(max(seg_h - gap, 1), 1)))
         bars.append(bar)
     ticks = [(round(h - PAD_B - plot_h * f, 1), (y_max * Decimal(str(f))).quantize(Decimal("1"))) for f in (0, .5, 1)]
     return {"bars": bars, "ticks": ticks, "width": w, "height": h, "baseline": h - PAD_B,
