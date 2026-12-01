@@ -93,6 +93,7 @@
         <li>No Telegram, abra o <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> e envie <code>/newbot</code>.</li>
         <li>Escolha o nome (ex.: <i>{{ bot.name }}</i>) e o usuário (terminando em <code>bot</code>).</li>
         <li>Copie o token que ele envia e cole abaixo.</li>
+        <li class="hint"><a href="/admin/ajuda#botfather">Passo a passo completo</a> · <a href="/admin/ajuda#canal">como colocar o bot no canal</a></li>
       </ol>
     {% endif %}
     {% if admin.is_superuser %}
@@ -107,7 +108,7 @@
   <section class="card">
     <div class="card-header"><div class="card-icon">{{ icon('send') }}</div>
       <div><h2>Canais e grupos do Telegram</h2>
-        <p>Adicione o bot como <b>administrador</b> do canal/grupo (com permissão de publicar). Ele aparece abaixo para adicionar com 1 clique.</p></div></div>
+        <p>Adicione o bot como <b>administrador</b> do canal/grupo (com permissão de publicar). Ele aparece abaixo para adicionar com 1 clique. <a href="/admin/ajuda#canal">Como fazer</a></p></div></div>
     {% if tg_targets %}
     <div class="table-wrap"><table>
       <thead><tr><th>Destino</th><th>ID</th><th>Status</th><th></th></tr></thead>

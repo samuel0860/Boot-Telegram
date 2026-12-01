@@ -51,5 +51,5 @@ def signup_submit(request: Request, name: str = Form("", max_length=120), email:
     complete_login(db, admin, ip)
     login_session(request, admin)
     flash(request, f"Conta criada! Você está no plano Grátis ({plans.PLANS['gratis'].daily_posts} posts por dia). "
-                   "Comece criando o seu primeiro bot.")
-    return redirect("/admin/offers/bots")
+                   "Siga o guia abaixo para colocar o seu primeiro bot no ar.")
+    return redirect("/admin/ajuda")

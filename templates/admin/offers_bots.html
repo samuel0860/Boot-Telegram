@@ -105,7 +105,7 @@
   <div class="card-header">
     <div class="card-icon">{{ icon('plus') }}</div>
     <div><h2>Novo bot de promoção</h2>
-      <p>Depois de criar, cadastre o token do Telegram (crie um bot novo no @BotFather só para ele) e/ou conecte um número de WhatsApp. Dica: na aba Geral do bot novo dá para <b>copiar a configuração</b> de um bot que já funciona.</p></div>
+      <p>Depois de criar, cadastre o token do Telegram (crie um bot novo no @BotFather só para ele, <a href="/admin/ajuda#botfather">veja como</a>) e/ou conecte um número de WhatsApp. Dica: na aba Geral do bot novo dá para <b>copiar a configuração</b> de um bot que já funciona.</p></div>
   </div>
   <form method="post" action="/admin/offers/bots/create" class="row-form">{{ csrf() }}
     <input name="name" required maxlength="80" placeholder="Nome do bot (ex.: Ofertas Tech)">

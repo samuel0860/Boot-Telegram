@@ -13,7 +13,7 @@
   <section class="card">
     <div class="card-header"><div class="card-icon">{{ icon('key') }}</div>
       <div><h2>Mercado Livre <span class="badge {{ 'badge-ok' if values.ml_app_id and secret_mask else 'badge-muted' }}"><span class="dot"></span>{{ 'configurado' if values.ml_app_id and secret_mask else 'não configurado' }}</span></h2>
-        <p>Crie uma aplicação em developers.mercadolivre.com.br e copie o App ID e a Secret Key.</p></div></div>
+        <p>Crie uma aplicação em developers.mercadolivre.com.br e copie o App ID e a Secret Key. <a href="/admin/ajuda#mercadolivre">Passo a passo</a></p></div></div>
     {% if admin.is_superuser %}
     <form method="post" action="/admin/offers/settings" class="form">{{ csrf() }}
       <input type="hidden" name="store" value="mercadolivre">
@@ -36,7 +36,7 @@
   <section class="card">
     <div class="card-header"><div class="card-icon">{{ icon('tag') }}</div>
       <div><h2>Shopee <span class="badge {{ 'badge-ok' if values.shopee_app_id and shopee_mask else 'badge-muted' }}"><span class="dot"></span>{{ 'configurado' if values.shopee_app_id and shopee_mask else 'não configurado' }}</span></h2>
-        <p>Em <a href="https://affiliate.shopee.com.br" target="_blank" rel="noopener">affiliate.shopee.com.br</a> → <b>Open API</b>, copie o <b>AppID</b> e a <b>Senha</b>. O acesso à Open API precisa estar liberado na sua conta de afiliado.</p></div></div>
+        <p>Em <a href="https://affiliate.shopee.com.br" target="_blank" rel="noopener">affiliate.shopee.com.br</a> → <b>Open API</b>, copie o <b>AppID</b> e a <b>Senha</b>. O acesso à Open API precisa estar liberado na sua conta de afiliado. <a href="/admin/ajuda#shopee">Passo a passo</a></p></div></div>
     {% if admin.is_superuser %}
     <form method="post" action="/admin/offers/settings" class="form">{{ csrf() }}
       <input type="hidden" name="store" value="shopee">
@@ -60,7 +60,7 @@
   <section class="card">
     <div class="card-header"><div class="card-icon">{{ icon('package') }}</div>
       <div><h2>Amazon <span class="badge {{ 'badge-ok' if amz_ok else 'badge-muted' }}"><span class="dot"></span>{{ 'configurado' if amz_ok else 'não configurado' }}</span></h2>
-        <p>Em <a href="https://associados.amazon.com.br" target="_blank" rel="noopener">associados.amazon.com.br</a> → <b>Ferramentas → Creators API</b> → <b>Criar credencial</b>, copie o <b>Credential ID</b>, o <b>Credential Secret</b> e a <b>versão</b>. O Partner Tag é o seu ID de associado (termina em <code>-20</code>).</p></div></div>
+        <p>Em <a href="https://associados.amazon.com.br" target="_blank" rel="noopener">associados.amazon.com.br</a> → <b>Ferramentas → Creators API</b> → <b>Criar credencial</b>, copie o <b>Credential ID</b>, o <b>Credential Secret</b> e a <b>versão</b>. O Partner Tag é o seu ID de associado (termina em <code>-20</code>). <a href="/admin/ajuda#amazon">Passo a passo</a></p></div></div>
     {% if admin.is_superuser %}
     <form method="post" action="/admin/offers/settings" class="form">{{ csrf() }}
       <input type="hidden" name="store" value="amazon">

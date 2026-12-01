@@ -1528,3 +1528,54 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 /* Marca: etiqueta com brilho */
 .brand-mark { background: linear-gradient(135deg, #6d5cff, #4a36e3); }
 .brand-mark .logo-mark { width: 66%; height: 66%; display: block; }
+
+/* ---------- Guia rápido ---------- */
+.journey { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.journey li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.journey li.current { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); background: var(--surface); }
+.journey li.current .step-badge { background: var(--primary); border-color: var(--primary); color: #fff; }
+.journey li.done { opacity: .7; }
+.journey li.done b { text-decoration: line-through; color: var(--muted); }
+.journey-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.journey-text b { font-size: 14px; }
+.journey-text small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.journey-how { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 500; margin-top: 2px; }
+.journey-how .icon { width: 13px; height: 13px; }
+.how-flow { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.how-flow li { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px 12px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.how-flow li + li::before { content: "→"; position: absolute; left: -10px; top: 22px; transform: translateX(-50%);
+  color: var(--muted); font-size: 14px; }
+.how-flow b { font-size: 13.5px; }
+.how-flow small { color: var(--text-2); font-size: 12.5px; line-height: 1.45; }
+.how-ic { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: #fff; }
+.how-ic .icon { width: 18px; height: 18px; }
+.how-notes, .guide-tips { display: flex; flex-direction: column; gap: 8px; }
+.how-notes p, .guide-tips p { position: relative; padding-left: 24px; color: var(--text-2); font-size: 13.5px; line-height: 1.5; }
+.how-notes p > .icon:first-child, .guide-tips p > .icon:first-child { position: absolute; left: 0; top: 2px; width: 16px; height: 16px; color: var(--primary); }
+.guide { scroll-margin-top: 80px; }
+.guide h3 { font-size: 14px; margin: 6px 0 10px; }
+.guide-steps { margin: 0 0 14px; padding-left: 22px; display: flex; flex-direction: column; gap: 9px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.guide-steps li::marker { color: var(--primary); font-weight: 700; }
+.guide-steps b { color: var(--text); }
+#comece, #como-funciona { scroll-margin-top: 80px; }
+.faq { margin: 0; display: flex; flex-direction: column; }
+.faq dt { font-weight: 600; font-size: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.faq dt:first-child { border-top: 0; padding-top: 0; }
+.faq dd { margin: 4px 0 12px; color: var(--text-2); font-size: 13.5px; line-height: 1.5; }
+.faq ul { margin: 6px 0 0; padding-left: 18px; }
+.toc { display: flex; flex-direction: column; gap: 2px; }
+.toc a { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px; color: var(--text-2); font-size: 13.5px; }
+.toc a:hover { background: var(--surface-2); color: var(--text); }
+.toc .icon { width: 15px; height: 15px; color: var(--muted); }
+@media (max-width: 1100px) {
+  .how-flow { grid-template-columns: 1fr; }
+  .how-flow li { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .how-flow li small { flex-basis: 100%; }
+  .how-flow li + li::before { content: "↓"; left: 50%; top: -14px; }
+}
+@media (max-width: 600px) {
+  .journey li { grid-template-columns: 30px minmax(0, 1fr); }
+  .journey li > .btn { grid-column: 2; justify-self: start; }
+}

@@ -1,0 +1,260 @@
+{% extends "admin/base.html" %}
+{% from "admin/_macros.html" import page_header with context %}
+{% from "admin/_icons.html" import icon with context %}
+{% block title %}Guia rápido{% endblock %}
+{% block content %}
+{% call page_header('Guia rápido', 'Do zero ao primeiro post em uns 15 minutos. Siga os passos na ordem.') %}
+  <a class="btn btn-secondary" href="/admin/offers/bots">{{ icon('grid') }}Central dos bots</a>
+{% endcall %}
+
+<div class="layout-2col">
+<div>
+
+  {# ---------------- Seu caminho (progresso real da conta) #}
+  <section class="card" id="comece">
+    <div class="chart-head">
+      <h2>{% if done == steps|length %}Tudo pronto! Seu bot já está postando{% else %}Seu caminho até o primeiro post{% endif %}</h2>
+      <span class="hint">{{ done }} de {{ steps|length }}</span>
+    </div>
+    <div class="progress mb-3"><span class="w-{{ ((done / steps|length) * 10)|round|int * 10 }}"></span></div>
+    <ol class="journey">
+      {% for s in steps %}
+      <li class="{{ 'done' if s.done }} {{ 'current' if s.current }}">
+        <span class="step-badge">{% if s.done %}{{ icon('check') }}{% else %}{{ loop.index }}{% endif %}</span>
+        <div class="journey-text">
+          <b>{{ s.title }}</b>
+          <small>{{ s.desc }}</small>
+          {% if s.guide and not s.done %}<a class="journey-how" href="#{{ s.guide }}">{{ icon('help') }}Como fazer</a>{% endif %}
+        </div>
+        {% if not s.done %}<a class="btn btn-sm {{ '' if s.current else 'btn-secondary' }}" href="{{ s.href }}">{{ s.action }}</a>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+
+  {# ---------------- Como funciona #}
+  <section class="card" id="como-funciona">
+    <div class="card-header"><div class="card-icon">{{ icon('zap') }}</div>
+      <div><h2>Como funciona</h2>
+        <p>Você monta uma vez e o bot trabalha sozinho, o dia inteiro.</p></div></div>
+    <ol class="how-flow">
+      <li><span class="how-ic tone-violet">{{ icon('tag') }}</span><b>1. Lojas</b><small>O bot busca ofertas na Shopee, no Mercado Livre e na Amazon pelas APIs oficiais de afiliado.</small></li>
+      <li><span class="how-ic tone-amber">{{ icon('sliders') }}</span><b>2. Filtros</b><small>Fica só o que vale a pena: desconto mínimo, faixa de preço, categorias, nota e desconto falso descartado.</small></li>
+      <li><span class="how-ic tone-coral">{{ icon('edit') }}</span><b>3. Post pronto</b><small>Foto, preço, cupom e o <b>seu link de afiliado</b> no modelo que você escolheu.</small></li>
+      <li><span class="how-ic tone-indigo">{{ icon('send') }}</span><b>4. Seus grupos</b><small>Publica no seu canal do Telegram{% if whatsapp_allowed %} e nos grupos do WhatsApp{% endif %}, no horário e ritmo que você definiu.</small></li>
+      <li><span class="how-ic tone-green">{{ icon('dollar') }}</span><b>5. Comissão</b><small>Quem compra pelo link gera comissão para você. Acompanhe em <a href="/admin/finance">Financeiro</a>.</small></li>
+    </ol>
+    <div class="how-notes">
+      <p>{{ icon('info') }} <b>Lojas e APIs</b> valem para todos os bots. Cada <b>bot</b> tem o próprio Telegram, os próprios destinos e as próprias regras.</p>
+      <p>{{ icon('link') }} Viu uma oferta boa? Cole o link em <a href="/admin/offers">Postar pelo link</a> ou mande o link na conversa com o seu bot no Telegram: ele monta o post na hora.</p>
+      <p>{{ icon('clock') }} Ofertas que precisam da sua revisão ficam em <a href="/admin/offers?status=new">Aguardando</a>.</p>
+      {% if plan.daily_posts %}<p>{{ icon('zap') }} No plano <b>{{ plan.name }}</b> são <b>{{ plan.daily_posts }} posts por dia</b> somando todos os bots. <a href="/admin/billing">Ver planos</a> para postar sem limite.</p>{% endif %}
+    </div>
+  </section>
+
+  {# ---------------- Shopee #}
+  <section class="card guide" id="shopee">
+    <div class="card-header"><div class="card-icon">{{ icon('tag') }}</div>
+      <div><h2>Shopee: pegar o AppID e a Senha</h2>
+        <p>Recomendada para começar: o link de afiliado já vem pronto, com a sua comissão.</p></div></div>
+    <ol class="guide-steps">
+      <li>Você precisa ser <b>afiliado da Shopee</b>. Se ainda não é, cadastre-se em
+        <a href="https://affiliate.shopee.com.br" target="_blank" rel="noopener">affiliate.shopee.com.br</a> e espere a aprovação.</li>
+      <li>Entre em <a href="https://affiliate.shopee.com.br" target="_blank" rel="noopener">affiliate.shopee.com.br</a> com a sua conta e abra o menu <b>Open API</b>.</li>
+      <li>Se aparecer um botão para pedir acesso, peça. A liberação pode levar alguns dias.</li>
+      <li>Com o acesso liberado, copie o <b>AppID</b> (só números) e a <b>Senha</b> (Secret).</li>
+      <li>No painel, abra <a href="/admin/offers/settings">Lojas e APIs</a> → <b>Shopee</b>, cole os dois, clique em <b>Salvar</b> e depois em <b>Testar</b>.</li>
+    </ol>
+    <p class="hint">{{ icon('alert') }} Não achou o menu <b>Open API</b>? Sua conta de afiliado ainda não foi aprovada, ou a Shopee ainda não liberou a API para ela.</p>
+  </section>
+
+  {# ---------------- Mercado Livre #}
+  <section class="card guide" id="mercadolivre">
+    <div class="card-header"><div class="card-icon">{{ icon('key') }}</div>
+      <div><h2>Mercado Livre: App ID e Secret Key</h2>
+        <p>São duas partes: as chaves, para o bot achar as ofertas, e o link <code>meli.la</code>, para a comissão.</p></div></div>
+    <h3>Parte 1: chaves da API (para buscar ofertas)</h3>
+    <ol class="guide-steps">
+      <li>Entre em <a href="https://developers.mercadolivre.com.br/devcenter" target="_blank" rel="noopener">developers.mercadolivre.com.br/devcenter</a> com a sua conta do Mercado Livre.</li>
+      <li>Clique em <b>Criar uma aplicação</b>. Preencha nome, nome curto e descrição; pode ser algo como “Bot de ofertas da Ana”.</li>
+      <li>Em <b>URI de redirect</b>, coloque o endereço do seu site ou canal (precisa começar com <code>https://</code>). O bot não usa esse campo.</li>
+      <li>Se a tela mostrar os <b>fluxos OAuth</b>, deixe marcado <b>Client Credentials</b>. Em permissões, a de <b>leitura</b> basta.</li>
+      <li>Salve. Na lista de aplicações aparecem o <b>App ID</b> (Client ID) e a <b>Secret Key</b> (Client Secret).</li>
+      <li>No painel, abra <a href="/admin/offers/settings">Lojas e APIs</a> → <b>Mercado Livre</b>, cole os dois, clique em <b>Salvar</b> e depois em <b>Testar</b>.</li>
+    </ol>
+    <h3>Parte 2: link de afiliado (para ganhar comissão)</h3>
+    <ol class="guide-steps">
+      <li>Participe do <b>Programa de Afiliados do Mercado Livre</b> com a mesma conta.</li>
+      <li>Na página do produto, use <b>Compartilhar</b> ou o <b>Gerador de links</b> do programa para gerar o link curto <code>meli.la/…</code>.</li>
+      <li>Cole esse link na oferta (em <a href="/admin/offers?status=new">Aguardando</a>) ou mande o link na conversa com o seu bot de ofertas.</li>
+    </ol>
+    <div class="alert alert-warn">{{ icon('alert') }}<span>O Mercado Livre <b>não tem API para gerar link de afiliado</b>. Por isso as ofertas dele sem <code>meli.la</code> ficam em <b>Aguardando</b> em vez de sair sozinhas: sem o seu link, a venda não paga comissão.</span></div>
+  </section>
+
+  {# ---------------- Amazon #}
+  <section class="card guide" id="amazon">
+    <div class="card-header"><div class="card-icon">{{ icon('package') }}</div>
+      <div><h2>Amazon (opcional)</h2>
+        <p>Só funciona para associados que já têm vendas recentes: a Amazon libera a API depois disso.</p></div></div>
+    <ol class="guide-steps">
+      <li>Em <a href="https://associados.amazon.com.br" target="_blank" rel="noopener">associados.amazon.com.br</a>, vá em <b>Ferramentas → Creators API</b> → <b>Criar credencial</b>.</li>
+      <li>Copie o <b>Credential ID</b>, o <b>Credential Secret</b> e a <b>versão</b>.</li>
+      <li>O <b>Partner Tag</b> é o seu ID de associado, aquele que termina em <code>-20</code>.</li>
+      <li>Cole tudo em <a href="/admin/offers/settings">Lojas e APIs</a> → <b>Amazon</b> e clique em <b>Testar</b>. Se der “acesso negado”, a Amazon ainda não liberou a API para a sua conta.</li>
+    </ol>
+  </section>
+
+  {# ---------------- BotFather #}
+  <section class="card guide" id="botfather">
+    <div class="card-header"><div class="card-icon">{{ icon('robot') }}</div>
+      <div><h2>Criar o bot no Telegram (@BotFather)</h2>
+        <p>Cada bot de ofertas é um bot seu no Telegram, com nome e foto próprios. É grátis e leva 2 minutos.</p></div></div>
+    <ol class="guide-steps">
+      <li>No Telegram (celular ou computador), abra o <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a>, o bot oficial do Telegram com o selo azul, e toque em <b>Iniciar</b>.</li>
+      <li>Envie <code>/newbot</code>.</li>
+      <li>Ele pede o <b>nome</b>, que aparece nas mensagens. Ex.: <i>Achadinhos da Ana</i>.</li>
+      <li>Depois pede o <b>usuário</b>, que precisa terminar em <code>bot</code>. Ex.: <code>achadinhosdaana_bot</code>. Se já existir, tente outro.</li>
+      <li>Ele responde com o <b>token</b>, parecido com <code>7123456789:AAHk2…</code>. Copie a linha inteira.</li>
+      <li>No painel, abra o seu bot de ofertas → aba <b>Telegram</b>, cole o token e clique em <b>Salvar token</b>.</li>
+      <li>Abra o seu bot no Telegram e envie <code>/start</code>: é por ali que ele manda avisos para você.</li>
+    </ol>
+    <div class="guide-tips">
+      <p>{{ icon('lock') }} O token é a senha do bot: <b>não mande para ninguém</b>. Se ele vazar, envie <code>/revoke</code> ao @BotFather e cole o token novo no painel.</p>
+      <p>{{ icon('info') }} Use <b>um bot para cada bot de ofertas</b>{% if sales_allowed %} e outro para o bot de vendas{% endif %}: o mesmo token não pode ser usado duas vezes.</p>
+      <p>{{ icon('edit') }} Para trocar a foto, envie <code>/setuserpic</code> ao @BotFather; para a descrição, <code>/setdescription</code>.</p>
+    </div>
+  </section>
+
+  {# ---------------- Canal / grupo #}
+  <section class="card guide" id="canal">
+    <div class="card-header"><div class="card-icon">{{ icon('send') }}</div>
+      <div><h2>Colocar o bot no seu canal ou grupo</h2>
+        <p>O bot só publica onde ele é <b>administrador</b>.</p></div></div>
+    <ol class="guide-steps">
+      <li>Ainda não tem canal? No Telegram, toque em <b>Novo canal</b>, dê um nome e escolha <b>Público</b>, para ter um link fácil de divulgar.</li>
+      <li>Abra o canal → <b>Administradores</b> → <b>Adicionar administrador</b> e procure o @ do seu bot.</li>
+      <li>Deixe ligada a permissão <b>Publicar mensagens</b> e salve. Num grupo, é o mesmo caminho: <b>Administradores → Adicionar</b>.</li>
+      <li>Volte ao painel, no seu bot → aba <b>Telegram</b>. O canal aparece em <b>Encontrados pelo bot</b>: clique em <b>Adicionar</b>.</li>
+    </ol>
+    <p class="hint">{{ icon('info') }} Não apareceu? Mande qualquer mensagem no canal ou grupo e recarregue a página. Também dá para colar o @ do canal (ex.: <code>@achadinhosdaana</code>) no campo de destino.</p>
+  </section>
+
+  {# ---------------- Fluxo #}
+  <section class="card guide" id="fluxo">
+    <div class="card-header"><div class="card-icon">{{ icon('sliders') }}</div>
+      <div><h2>Ajustar e ligar o bot</h2>
+        <p>Na aba <b>Fluxo</b> do bot, cada bloco é uma etapa. Clique em um bloco para ajustar.</p></div></div>
+    <ol class="guide-steps">
+      <li><b>Lojas</b>: marque de onde buscar. Só aparecem as lojas conectadas.</li>
+      <li><b>Filtros</b>: desconto mínimo e faixa de preço. Comece com <b>20% de desconto</b> e ajuste depois.</li>
+      <li><b>Horário</b>: quando postar e de quanto em quanto tempo. Postar demais cansa o grupo.</li>
+      <li><b>Modelo do post</b>: o texto de cada oferta. A prévia mostra como fica no celular.</li>
+      <li><b>Destinos</b>: os canais e grupos que você adicionou.</li>
+      <li>Se aparecer <b>Falta configurar</b>, clique no item indicado. Use <b>Testar lojas</b> para ver se as lojas respondem.</li>
+      <li>Com tudo certo, clique no interruptor do fluxo (ou em <b>Ligar bot</b>).</li>
+    </ol>
+  </section>
+
+  {# ---------------- Primeiro post #}
+  <section class="card guide" id="primeiro-post">
+    <div class="card-header"><div class="card-icon">{{ icon('link') }}</div>
+      <div><h2>Postar uma oferta agora</h2>
+        <p>Não precisa esperar a busca automática.</p></div></div>
+    <ol class="guide-steps">
+      <li>Copie o link de um produto na Shopee, no Mercado Livre ou na Amazon.</li>
+      <li>Cole em <a href="/admin/offers">Postar pelo link</a>, ou envie o link na conversa com o seu bot no Telegram.</li>
+      <li>Confira a prévia e publique.</li>
+    </ol>
+  </section>
+
+  {% if whatsapp_allowed %}
+  {# ---------------- WhatsApp #}
+  <section class="card guide" id="whatsapp">
+    <div class="card-header"><div class="card-icon">{{ icon('message') }}</div>
+      <div><h2>WhatsApp (opcional)</h2>
+        <p>O bot publica nos seus grupos do WhatsApp usando um número seu.</p></div></div>
+    <ol class="guide-steps">
+      <li>Use um <b>número só para isso</b>, de preferência um chip novo com WhatsApp Business. Evite o seu número pessoal.</li>
+      <li>No bot → aba <b>WhatsApp</b> → <b>Gerar QR Code</b>. No celular, vá em <b>Aparelhos conectados → Conectar um aparelho</b> e leia o QR Code.</li>
+      <li>Escolha os grupos onde postar. O número precisa ser <b>administrador</b> se o grupo só deixa admins postarem.</li>
+      <li>Nos primeiros dias o bot posta pouco de propósito (<b>aquecimento</b>), para o WhatsApp não bloquear o número.</li>
+    </ol>
+  </section>
+  {% endif %}
+
+  {# ---------------- Bot de vendas #}
+  <section class="card guide" id="vendas">
+    <div class="card-header"><div class="card-icon">{{ icon('cart') }}</div>
+      <div><h2>Bot de vendas (Mercado Pago){% if not sales_allowed %} <span class="badge badge-muted">plano Pro</span>{% endif %}</h2>
+        <p>Venda acesso a grupos VIP ou conteúdos pelo Telegram, com PIX e liberação automática.</p></div></div>
+    {% if sales_allowed %}
+    <ol class="guide-steps">
+      <li>Crie <b>outro bot</b> no @BotFather, seguindo o mesmo passo a passo de <a href="#botfather">cima</a>, e cole o token em <a href="/admin/sales-bot">Configurar bot</a>.</li>
+      <li>Entre em <a href="https://www.mercadopago.com.br/developers/panel/app" target="_blank" rel="noopener">mercadopago.com.br/developers</a> → <b>Suas integrações</b> → <b>Criar aplicação</b> (tipo: pagamentos online).</li>
+      <li>Abra a aplicação → <b>Credenciais de produção</b> e copie o <b>Access Token</b>, que começa com <code>APP_USR-</code>. Cole em <a href="/admin/sales-bot">Configurar bot</a>.</li>
+      <li>Na mesma aplicação, abra <b>Webhooks</b> → <b>Configurar notificações</b>, cole o endereço mostrado em <a href="/admin/sales-bot">Configurar bot</a>, marque <b>Pagamentos</b> e salve.</li>
+      <li>Copie a <b>assinatura secreta</b> que o Mercado Pago mostra e cole no painel. Assim, só avisos verdadeiros liberam acesso.</li>
+      <li>Cadastre o que vende em <a href="/admin/plans">Planos</a> e <a href="/admin/products">Conteúdos</a>, e faça uma compra de teste.</li>
+    </ol>
+    <p class="hint">{{ icon('lock') }} Os dados de cartão e banco dos seus clientes ficam só no Mercado Pago. O dinheiro cai direto na sua conta.</p>
+    {% else %}
+    <p class="hint mb-3">Disponível nos planos pagos. O dinheiro das vendas cai direto no seu Mercado Pago.</p>
+    <a class="btn" href="/admin/billing">{{ icon('zap') }}Ver planos</a>
+    {% endif %}
+  </section>
+
+  {# ---------------- Problemas comuns #}
+  <section class="card guide" id="problemas">
+    <div class="card-header"><div class="card-icon">{{ icon('help') }}</div>
+      <div><h2>Algo não funcionou?</h2>
+        <p>Os problemas mais comuns e como resolver.</p></div></div>
+    <dl class="faq">
+      <dt>O bot está ligado, mas não posta nada</dt>
+      <dd>Abra a aba <b>Fluxo</b> do bot: o aviso <b>Falta configurar</b> mostra o que está faltando. Os mais comuns:
+        <ul>
+          <li>está fora do horário de postagem;</li>
+          <li>nenhuma oferta passou nos filtros (baixe o desconto mínimo);</li>
+          <li>o bot saiu de administrador do canal;</li>
+          <li>o limite diário do plano acabou.</li>
+        </ul></dd>
+      <dt>“Token inválido” ou “já está em uso”</dt>
+      <dd>Copie de novo a linha inteira do token no @BotFather. Cada token serve para um bot só: crie outro bot com <code>/newbot</code>.</dd>
+      <dt>O canal não aparece em “Encontrados pelo bot”</dt>
+      <dd>Confira se o bot é <b>administrador</b> com permissão de publicar. Depois mande uma mensagem no canal e recarregue a página.</dd>
+      <dt>Ofertas do Mercado Livre ficam em “Aguardando”</dt>
+      <dd>Falta o seu link <code>meli.la</code>. Veja a <a href="#mercadolivre">Parte 2 do Mercado Livre</a>.</dd>
+      <dt>O botão Testar da loja dá erro</dt>
+      <dd>Confira se copiou as chaves sem espaços. Na Shopee, a Open API precisa estar liberada; na Amazon, a conta precisa ter vendas recentes.</dd>
+      <dt>A comissão não aparece no Financeiro</dt>
+      <dd>As lojas demoram para mostrar as vendas: na Shopee, de algumas horas a um dia. Clique em <b>Atualizar</b> no Dashboard.</dd>
+    </dl>
+  </section>
+</div>
+
+<aside class="sticky">
+  <section class="card">
+    <h2 class="mb-3">Neste guia</h2>
+    <nav class="toc" aria-label="Índice do guia">
+      <a href="#comece">{{ icon('check') }}Seu caminho</a>
+      <a href="#como-funciona">{{ icon('zap') }}Como funciona</a>
+      <a href="#shopee">{{ icon('tag') }}Shopee</a>
+      <a href="#mercadolivre">{{ icon('key') }}Mercado Livre</a>
+      <a href="#amazon">{{ icon('package') }}Amazon</a>
+      <a href="#botfather">{{ icon('robot') }}Criar bot no @BotFather</a>
+      <a href="#canal">{{ icon('send') }}Canal ou grupo</a>
+      <a href="#fluxo">{{ icon('sliders') }}Ajustar e ligar</a>
+      <a href="#primeiro-post">{{ icon('link') }}Postar agora</a>
+      {% if whatsapp_allowed %}<a href="#whatsapp">{{ icon('message') }}WhatsApp</a>{% endif %}
+      <a href="#vendas">{{ icon('cart') }}Bot de vendas</a>
+      <a href="#problemas">{{ icon('help') }}Algo não funcionou?</a>
+    </nav>
+  </section>
+  {% if support %}
+  <section class="card">
+    <h2>Ainda com dúvida?</h2>
+    <p class="hint mt-2">Fale com o suporte: <b>{{ support }}</b></p>
+  </section>
+  {% endif %}
+</aside>
+</div>
+{% endblock %}

@@ -32,7 +32,7 @@
   <div class="card-header"><div class="card-icon">{{ icon('send') }}</div>
     <div><h2>1. Bot do Telegram</h2>
       <p>No Telegram, abra o <b>@BotFather</b>, mande <code>/newbot</code>, escolha o nome e copie o token. Use um bot
-        só para vendas (diferente dos bots de ofertas).</p></div></div>
+        só para vendas (diferente dos bots de ofertas). <a href="/admin/ajuda#vendas">Passo a passo</a></p></div></div>
   {% if cfg.bot_ready %}
     <p class="hint mb-3">{{ icon('check') }} Conectado: <a href="https://t.me/{{ cfg.bot_username }}" target="_blank" rel="noopener">@{{ cfg.bot_username }}</a>{% if from_env.token %} (do .env){% endif %}</p>
   {% endif %}

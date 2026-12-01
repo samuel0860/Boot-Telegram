@@ -19,6 +19,7 @@ from admin.views import (
     coupons,
     dashboard,
     funnel,
+    help,
     history,
     lgpd,
     offers,
@@ -31,5 +32,5 @@ from admin.views import (
 
 router = APIRouter(prefix="/admin", include_in_schema=False)
 for _module in (pwa, auth_views, dashboard, sales, funnel, coupons, catalog, history, accounts, lgpd, offers, platform, signup,
-                billing, sales_bot):
+                billing, sales_bot, help):
     router.include_router(_module.router)

@@ -49,7 +49,7 @@ def test_web_signup_creates_free_account_and_logs_in():
         assert "Telefone inválido" in bad and "CPF ou CNPJ inválido" in bad and "aceite os Termos" in bad
         assert "pelo menos 10" in bad
         r = c.post("/admin/signup", data={**_form(), "csrf_token": tok})
-        assert str(r.url).endswith("/admin/offers/bots") and "Conta criada" in r.text
+        assert str(r.url).endswith("/admin/ajuda") and "Conta criada" in r.text
         assert "Plano Grátis · 0 de 3 posts hoje" in r.text and "Ver planos" in r.text      # aviso do plano
         acc = _account("ana@email.com")
         assert acc.plan == "gratis" and acc.phone == "+5511912345678" and acc.document_kind == "cpf"
@@ -87,7 +87,7 @@ def test_google_signup_on_the_website():
         assert 'name="password"' not in page.text and 'name="email"' not in page.text
         r = c.post("/admin/signup", data={"name": "Nova Loja", "phone": "21987654321", "document": CNPJ, "accept": "1",
                                           "csrf_token": _csrf(c, "/admin/signup")})
-        assert str(r.url).endswith("/admin/offers/bots")
+        assert str(r.url).endswith("/admin/ajuda")
         with session_scope() as s:
             admin = s.scalar(select(AdminUser).where(AdminUser.google_sub == "g-nova"),
                              execution_options={ALL_ACCOUNTS: True})

@@ -41,7 +41,7 @@
 
   <section class="card">
     {% if setup_done < setup|length %}
-    <div class="chart-head"><h2>Primeiros passos</h2><span class="hint">{{ setup_done }} de {{ setup|length }}</span></div>
+    <div class="chart-head"><h2>Primeiros passos</h2><a class="btn btn-sm btn-secondary" href="/admin/ajuda">{{ icon('help') }}Guia rápido</a></div>
     <div class="progress mb-3"><span class="w-{{ ((setup_done / setup|length) * 10)|round|int * 10 }}"></span></div>
     <ul class="steps-check">
       {% for done, title, desc, link, link_text, optional, module in setup %}
