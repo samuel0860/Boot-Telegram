@@ -332,6 +332,280 @@ Corpo: `{"target": "both"}`. Coloca a oferta na fila de publicação. Possíveis
 
 Descarta a oferta.
 
+## Lojas, estatísticas e conta
+
+Telas nativas para **Lojas e APIs**, **Estatísticas**, **Histórico**, **Minha conta** e **Acessos da conta**. Fazem o mesmo que o site, com as mesmas permissões. Todas precisam do token e do cadastro completo (`403 signup_required` se faltar algo).
+
+- "Administrador principal" é o acesso com `is_superuser: true`. Rotas marcadas com **(principal)** devolvem `403` (`forbidden`) para os outros.
+- Erros de validação destas rotas vêm sempre assim (`422`):
+
+  ```json
+  {"detail": {"message": "Confira os dados enviados.", "code": "invalid",
+              "errors": [{"field": "new_password", "message": "Campo obrigatório."}]}}
+  ```
+
+  O `code` muda conforme o caso (`invalid`, `invalid_password`, `weak_password`...); `errors` sempre traz `field` e `message`. Mostre cada `message` embaixo do campo `field` (ou `message` geral quando `field` for `body`).
+- Toda alteração fica no Histórico com `via: "app"`.
+
+### Lojas e APIs
+
+#### `GET /stores`
+
+Lista as lojas da conta (contas de afiliado usadas por todos os bots). A lista de lojas, campos, textos e botões vem toda daqui: o app não deve ter nada fixo.
+
+```json
+{"can_edit": true, "offers_module_online": false,
+ "secrets_note": "As chaves secretas ficam criptografadas e nunca são exibidas de novo.",
+ "items": [
+  {"key": "mercadolivre", "name": "Mercado Livre", "icon": "key", "status": "configured", "status_label": "configurado",
+   "configured": true, "description": "Crie uma aplicação em developers.mercadolivre.com.br e copie o App ID e a Secret Key.",
+   "help_url": "https://bot.raizdev.com.br/admin/ajuda#mercadolivre", "notes": ["O Mercado Livre não tem API para gerar link de afiliado: ..."],
+   "fields": [
+     {"key": "ml_app_id", "label": "App ID (Client ID)", "type": "text", "max_length": 64, "keyboard": "number",
+      "placeholder": "1234567890123456", "hint": null, "value": "123456"},
+     {"key": "ml_secret_key", "label": "Secret Key (Client Secret)", "type": "secret", "max_length": 128, "keyboard": "text",
+      "placeholder": "Salvo (••••••••ABCD). Deixe vazio para manter", "hint": null, "value": null, "saved": true, "mask": "••••••••ABCD"}],
+   "actions": {"save": true, "test": true, "connect": false, "disconnect": false}, "oauth": null},
+  {"key": "amazon", "...": "...", "fields": [
+     {"key": "amazon_version", "label": "Versão da credencial", "type": "select", "value": "3.1",
+      "options": [{"value": "3.1", "label": "3.1 (credencial nova)"}, {"value": "2.1", "label": "2.1 (credencial antiga)"}]}]},
+  {"key": "tiktok", "name": "TikTok Shop", "icon": "play", "status": "app_saved", "status_label": "app salvo · falta conectar",
+   "configured": false, "fields": ["..."],
+   "actions": {"save": true, "test": false, "connect": true, "disconnect": false},
+   "oauth": {"connected": false, "account_name": null, "ready": true,
+             "redirect_uri": "https://bot.raizdev.com.br/admin/offers/tiktok/callback",
+             "steps": ["Em partner.tiktokshop.com, crie um app ...", "No app, cadastre o endereço de retorno ...", "..."]}}]}
+```
+
+- Lojas hoje: `mercadolivre`, `shopee`, `amazon` e `tiktok`, nesta ordem.
+- `status`: `configured`, `not_configured`, `app_saved` (TikTok: app salvo, falta conectar) ou `connected` (TikTok conectado). Mostre `status_label`.
+- Campos: `type` é `text`, `secret`, `select` (com `options`) ou `url`; `keyboard` é `text`, `number` ou `url`.
+- Segredo (`type: "secret"`) **nunca** volta: `value` é sempre `null`. `saved` diz se já existe um salvo e `mask` mostra os 4 últimos caracteres.
+- Quem não é o administrador principal vê a situação, mas `can_edit` vem `false`, os `value` vêm `null` e as `actions` vêm `false`. Esconda o formulário.
+- Ícones usados: `key`, `tag`, `package`, `play`.
+- `offers_module_online`: se o processo que busca as ofertas está no ar.
+
+#### `POST /stores/{key}` (principal): salvar
+
+O corpo é um objeto com as chaves de `fields`. Só os campos enviados mudam. Segredo vazio ou ausente mantém o atual; campo de texto vazio apaga o valor.
+
+```json
+{"shopee_app_id": "18300001234", "shopee_secret": "nova-senha"}
+```
+
+Resposta: `{"message": "Credenciais da Shopee salvas. ...", "store": {...}}`. O `store` vem no mesmo formato de um item de `GET /stores`.
+
+| Erro | `code` | Quando |
+|---|---|---|
+| 404 | `not_found` | Loja desconhecida |
+| 422 | `invalid` | Campo desconhecido, grande demais, App ID não numérico, Partner Tag fora do formato `meusite-20`, versão inválida, link do TikTok sem `https://` |
+
+#### `POST /stores/{key}/test` (principal): testar a conexão
+
+Corpo vazio. Usa as credenciais salvas. Pode demorar alguns segundos.
+
+```json
+{"store": "shopee", "ok": false, "results": [
+  {"step": "Shopee · Autenticação (AppID + Senha)", "ok": true, "detail": "assinatura aceita"},
+  {"step": "Shopee · Busca de ofertas", "ok": false, "detail": "0 produtos"}]}
+```
+
+#### TikTok Shop: conectar a conta de criador (OAuth)
+
+Só o TikTok conecta por autorização. O Mercado Livre, a Shopee e a Amazon usam só as chaves do formulário.
+
+1. Salve `tiktok_app_key`, `tiktok_app_secret` e `tiktok_auth_url` com `POST /stores/tiktok`. No Partner Center do TikTok, o endereço de retorno do app precisa ser o `oauth.redirect_uri`.
+2. Quando `actions.connect` for `true`, mostre o botão **Conectar conta de criador** e chame `POST /stores/tiktok/connect` (corpo vazio):
+
+   ```json
+   {"url": "https://bot.raizdev.com.br/admin/app-login?t=wl_...", "expires_at": "...",
+    "redirect_uri": "https://bot.raizdev.com.br/admin/offers/tiktok/callback"}
+   ```
+3. Abra a `url` no navegador **logo em seguida**: vale 60 segundos e uma vez só. Ela entra no site já logado e segue para a autorização do TikTok. Depois de autorizar, o TikTok volta para o site, que conclui a conexão e mostra a tela Lojas e APIs.
+4. Quando o usuário voltar para o app, chame `GET /stores` de novo: o TikTok fica com `status: "connected"` e `oauth.account_name`.
+5. Plano B (o navegador não voltou para o site): o usuário cola o código, ou o endereço inteiro que o TikTok mostrou, e o app chama `POST /stores/tiktok/code` com `{"code": "..."}`. Se der certo, volta `{"message", "store"}`. Se não, volta `422` (`tiktok_failed`).
+
+`POST /stores/tiktok/disconnect` (corpo vazio) desconecta a conta de criador e devolve `{"message", "store"}`. Mostre o botão quando `actions.disconnect` for `true`. Os bots param de buscar no TikTok.
+
+| Erro | `code` | Quando |
+|---|---|---|
+| 409 | `tiktok_not_configured` | Falta App Key, App Secret ou link de autorização |
+| 422 | `tiktok_failed` | O TikTok recusou o código |
+
+### Estatísticas
+
+#### `GET /stats?bot=1&days=30`
+
+Sem `bot`, mostra todos os bots. `days` vale `7`, `30` ou `90`; outro valor vira `30`. Um `bot` de outra conta ou inexistente devolve `404` (`not_found`).
+
+```json
+{"bot_id": null, "days": 7, "periods": [7, 30, 90], "bots": [{"id": 1, "name": "Ofertas Tech"}],
+ "stores": [{"key": "mercadolivre", "label": "Mercado Livre"}, {"key": "shopee", "label": "Shopee"},
+            {"key": "amazon", "label": "Amazon"}, {"key": "tiktok", "label": "TikTok Shop"}],
+ "totals": {"telegram": 1, "whatsapp": 0, "avg_discount": 40, "suspicious": 0},
+ "daily": [{"day": "2026-11-30", "total": 0, "by_store": {}}, {"day": "2026-12-01", "total": 1, "by_store": {"mercadolivre": 1}}],
+ "by_store": [{"key": "mercadolivre", "label": "Mercado Livre", "count": 1, "pct": 100.0}],
+ "types": [{"label": "Áudio", "count": 1, "pct": 100.0}],
+ "by_bot": [{"label": "Ofertas Tech", "count": 1, "pct": 100.0}],
+ "top": [{"offer_id": 1, "title": "Fone Bluetooth", "price": "79.90", "store": "mercadolivre", "store_name": "Mercado Livre",
+          "discount_pct": 40, "image_url": "https://...", "product_url": "https://..."}],
+ "shopee": {"available": true, "error": null, "updated_at": "2026-12-01T18:46:40+00:00",
+   "today": {"orders": 2, "commission": "14.30", "cancelled": 1, "...": "..."},
+   "period": {"orders": 3, "commission": "16.30", "cancelled": 1,
+              "by_status": [{"label": "Pendente", "count": 2}, {"label": "Concluído", "count": 1}, {"label": "Cancelado", "count": 1}],
+              "daily": [{"day": "2026-11-28", "orders": 1, "commission": "2.00"}],
+              "groups": [{"bot": "Ofertas Tech", "channel": "Telegram", "hour": "20h", "orders": 1, "commission": "9.50"}],
+              "tracked": true,
+              "products": [{"name": "Air Fryer Mondial", "qty": 1, "commission": "9.50"}]}}}
+```
+
+- `totals`: publicadas no Telegram, enviadas no WhatsApp, desconto médio (`null` = sem dados) e ofertas com desconto suspeito.
+- `daily`: uma linha por dia do período (inclui os dias sem post), com a contagem por loja (`by_store`, chaves de `stores`). Serve para o gráfico de colunas empilhadas.
+- `pct` vai de 0 a 100 e é relativo ao maior item. Use para a largura da barra.
+- `by_bot` vem `null` quando um bot está filtrado.
+- `types` tem no máximo 8 itens; o último pode ser "Outros".
+- `shopee`: `null` quando a Shopee não está configurada (mostre o convite para Lojas e APIs). Com `available: false`, o relatório não pôde ser lido: mostre `error`. Em `groups`, `"—"` quer dizer que o pedido veio de um link sem marcação. `tracked: false` quer dizer que nenhum pedido tem marcação: sugira ligar "Medir por grupo e horário" no bot.
+
+#### `POST /stats/shopee-refresh?days=30`
+
+O botão "Atualizar agora". Lê o relatório da Shopee na hora, sem esperar o cache de 15 minutos. Resposta: `{"message": "Resultado da Shopee atualizado.", "shopee": {...}}`, com `shopee` no formato acima.
+
+| Erro | `code` | Quando |
+|---|---|---|
+| 409 | `shopee_not_configured` | Shopee não configurada |
+| 502 | `shopee_report_failed` | A Shopee recusou ou não respondeu (o `message` traz o motivo) |
+
+### Histórico: `GET /history?action=&page=1`
+
+O registro de ações da conta, do mais novo para o mais antigo, em páginas de 50 itens. Mostra só a conta do usuário.
+
+```json
+{"page": 1, "pages": 3, "total": 120, "action": null, "actions": ["admin_login", "store_credentials_saved", "..."],
+ "items": [{"id": 2, "created_at": "2026-12-01T18:46:40+00:00", "action": "admin_login",
+            "user": null, "admin": {"id": 1, "username": "dono"}, "order_id": null,
+            "ip_address": "200.1.2.3", "details": {"two_factor": false}}]}
+```
+
+- `actions` são as opções do filtro. Mande a escolhida em `action`; vazio mostra tudo.
+- `user` é o cliente do bot de vendas (`{id, name}`), quando houver.
+- `details` é um objeto livre: mostre como chave e valor.
+
+### Minha conta
+
+#### `GET /account`
+
+```json
+{"user": {"id": 1, "username": "dono", "email": "dono@loja.com", "is_superuser": true, "role": "Superusuário",
+          "last_login_at": "..."},
+ "data": {"name": "Loja", "email": "dono@loja.com", "phone": "(11) 91234-5678", "document_kind": "cpf",
+          "document": "***.982.***-25", "terms_version": "2026-12-01", "terms_accepted_at": "...", "can_edit": true,
+          "terms_url": "https://.../termos", "privacy_url": "https://.../privacidade"},
+ "deletion": {"requested_at": null, "can_request": true},
+ "two_factor": {"enabled": false, "recommended": true},
+ "google": {"available": true, "linked": false, "email": null},
+ "apple": {"linked": false, "email": null},
+ "telegram": {"linked_ids": [123456789], "env_ids": [], "can_unlink": true, "bot_username": "MinhaLojaBot",
+              "link_code": {"code": "AB12CD", "expires_at": "...", "command": "/vincular AB12CD"}},
+ "alerts": {"enabled": true, "daily_summary_hour": 21}}
+```
+
+- `alerts` vem `null` para quem não é o administrador principal.
+- Baixar os dados: `GET /account/export`. Pedir ou cancelar a exclusão: `POST /account/delete-request` (mostre quando `deletion.can_request` for `true`). Aparelhos: `GET /devices`. Essas rotas estão nas seções acima.
+- O nome de usuário e o e-mail do acesso não mudam pelo site nem pelo app. `data` é o cadastro da conta.
+
+#### `POST /account/password`
+
+```json
+{"current_password": "...", "new_password": "mínimo 10, letras e números"}
+```
+
+Resposta: `{"message": "Senha alterada. ...", "app_sessions_ended": 2}`. O app é desconectado nos **outros** aparelhos; o aparelho que trocou a senha continua logado.
+
+| Erro | `code` |
+|---|---|
+| 422 | `invalid_password` (senha atual errada), `weak_password`, `invalid` |
+
+#### `PATCH /account/data` (principal)
+
+Corrige o cadastro: `{"name": "...", "phone": "(11) 91234-5678", "document": "CPF ou CNPJ"}`. Envie só o que mudou; vazio mantém o valor atual. A resposta é igual ao `GET /account`. Dados inválidos devolvem `422` (`invalid_data`), com `errors` por campo.
+
+#### Verificação em duas etapas
+
+1. `POST /account/2fa/setup` (corpo vazio):
+
+   ```json
+   {"secret": "MRIEJKFXW7XHVAZJQJWYJ53UTMHIEQ7E", "secret_formatted": "MRIE JKFX W7XH VAZJ QJWY J53U TMHI EQ7E",
+    "otpauth_uri": "otpauth://totp/Telegram%20Vendas%3Adono?secret=MRIE...&issuer=Telegram%20Vendas&digits=6&period=30",
+    "setup_token": "gAAAAAB...", "expires_at": "2026-12-01T18:56:40+00:00"}
+   ```
+
+   Mostre um QR Code do `otpauth_uri` (no Flutter, `qr_flutter`) e a chave `secret_formatted` para digitar à mão. No celular, também dá para abrir o `otpauth_uri` direto, e o aplicativo autenticador instalado se oferece para salvar.
+2. Peça o código de 6 dígitos e envie `POST /account/2fa/confirm` com `{"setup_token": "...", "code": "123456"}`. O `setup_token` vale 10 minutos e só serve para o acesso que o pediu. Resposta: `{"message", "account"}`, com `account.two_factor.enabled: true`. A partir daí, o login pede o código (`2fa_required`).
+3. Desligar: `POST /account/2fa/disable` com `{"password": "...", "code": "123456"}`. Resposta: `{"message", "account"}`.
+
+| Erro | `code` | Quando |
+|---|---|---|
+| 409 | `2fa_already_enabled` / `2fa_not_enabled` | Já está ligada / não está ligada |
+| 422 | `2fa_invalid` | Código errado na confirmação. Confira se o horário do celular está automático |
+| 422 | `setup_expired` | `setup_token` vencido ou inválido: comece de novo |
+| 422 | `invalid_password_or_code` | Senha ou código errados ao desligar |
+
+#### Google
+
+- Conectar: pegue o `idToken` com `google_sign_in` (mesmo `serverClientId` do login) e envie `POST /account/google` com `{"id_token": "..."}`. A partir daí, o usuário entra com Google no site e no app.
+- Desconectar: `DELETE /account/google`.
+- As duas rotas respondem `{"message", "account"}`. Mostre o botão só quando `google.available` for `true`.
+
+| Erro | `code` | Quando |
+|---|---|---|
+| 422 | `google_invalid` | O token do Google não foi aceito |
+| 409 | `google_in_use` | Essa conta Google já está ligada a outro acesso |
+| 503 | `google_not_configured` | Falta configurar o Google no servidor |
+
+#### Telegram e alertas
+
+- `POST /account/telegram/code`: gera o código de vínculo, que vale 15 minutos. Responde igual ao `GET /account`, com `telegram.link_code`. Mostre: "Abra @`bot_username` e envie `command`". Depois de enviar, o usuário toca em atualizar (`GET /account`), e o ID aparece em `linked_ids`.
+- `DELETE /account/telegram/{telegram_id}` **(principal)**: desvincula. `404` (`not_found`) se o ID não estiver vinculado. `env_ids` vêm do servidor e não podem ser desvinculados.
+- `PUT /account/alerts` **(principal)**: `{"alerts_enabled": true, "daily_summary_hour": 21}`, com a hora de 0 a 23. Responde igual ao `GET /account`.
+
+### Acessos da conta (principal)
+
+#### `GET /admins`
+
+```json
+{"items": [{"id": 1, "username": "dono", "email": "dono@loja.com", "is_superuser": true, "role": "superuser",
+            "role_label": "Superusuário", "is_active": true, "last_login_at": "...", "created_at": "...",
+            "is_me": true, "can_toggle": false}],
+ "roles": [{"key": "operator", "label": "Operador", "description": "Consulta tudo, bloqueia usuários e encerra acessos."},
+           {"key": "superuser", "label": "Superusuário", "description": "Também gerencia lojas, bots de ofertas, conteúdos e administradores."}],
+ "password_rule": "Mínimo 10 caracteres, misturando letras e números.",
+ "username_rule": "3 a 64 caracteres: letras, números, _ . -"}
+```
+
+#### `POST /admins`: criar acesso
+
+```json
+{"username": "ana", "email": "ana@loja.com", "password": "SenhaForte123", "is_superuser": false}
+```
+
+Resposta `201`: o item criado. O usuário vai em minúsculas. O novo acesso entra com usuário e senha, e no primeiro login aceita os termos (`signup.missing`).
+
+| Erro | `code` |
+|---|---|
+| 422 | `invalid_username`, `weak_password`, `invalid` |
+| 409 | `already_exists` (usuário ou e-mail já cadastrado) |
+
+#### `PATCH /admins/{id}`: ativar ou desativar
+
+Corpo: `{"is_active": false}`. Resposta: o item atualizado. Um acesso desativado perde na hora o site e o app.
+
+| Erro | `code` | Quando |
+|---|---|---|
+| 404 | `not_found` | Acesso de outra conta ou inexistente |
+| 409 | `cannot_change_self` | Tentou desativar o próprio acesso |
+
+Como no site, o perfil (Operador ou Superusuário) é escolhido só na criação.
+
 ## Para testar
 
 No servidor de desenvolvimento (`APP_ENV` diferente de `production`), a documentação interativa fica em `/docs`. Em produção, ela fica desligada.
