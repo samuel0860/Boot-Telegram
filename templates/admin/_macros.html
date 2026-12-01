@@ -72,22 +72,38 @@
 {%- endmacro %}
 
 
+{#- Moldura dos gráficos de barras por dia.
+    Só as barras ficam no desenho (SVG, que estica com a tela); valores e datas são texto da página,
+    com tamanho fixo — assim nunca ficam gigantes nem invadem as barras no celular. -#}
+{% macro chart_frame(left, right, top, baseline, ticks, bars, aria, prefix='') -%}
+  {%- set ns = namespace(n=0, c=0) -%}
+  {%- for bar in bars if bar.show_label %}{% set ns.n = ns.n + 1 %}{% endfor -%}
+  <div class="bchart {{ 'dense' if bars|length > 10 }}" role="img" aria-label="{{ aria }}">
+    <div class="bchart-y" aria-hidden="true">{% for y, v in ticks %}<span class="at-{{ (((baseline - y) / (baseline - top)) * 100)|round|int }}">{{ prefix }}{{ v }}</span>{% endfor %}</div>
+    <svg class="bchart-plot" viewBox="{{ left }} {{ top }} {{ right - left }} {{ baseline - top }}" preserveAspectRatio="none">
+      {% for y, v in ticks %}<line class="grid-line {{ 'base' if loop.first }}" x1="{{ left }}" x2="{{ right }}" y1="{{ y }}" y2="{{ y }}" vector-effect="non-scaling-stroke"></line>{% endfor %}
+      {{ caller() }}
+    </svg>
+    <div class="bchart-x" aria-hidden="true">
+      {%- for bar in bars -%}
+        {%- if bar.show_label -%}
+          <span><i class="{{ 'alt' if (ns.n - 1 - ns.c) % 2 }}">{{ bar.label }}</i></span>{% set ns.c = ns.c + 1 %}
+        {%- else %}<span></span>{% endif -%}
+      {%- endfor -%}
+    </div>
+  </div>
+{%- endmacro %}
+
 {#- Gráfico de ganhos por dia (comissão Shopee + vendas do bot), com tabela de apoio -#}
 {% macro money_chart(c, table=True) -%}
-  <svg class="chart" viewBox="0 0 {{ c.width }} {{ c.height }}" role="img" aria-label="Ganhos por dia no período">
-    {% for y, v in c.ticks %}
-      <line class="grid-line" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ y }}" y2="{{ y }}"></line>
-      <text class="axis-label" x="{{ c.left - 6 }}" y="{{ y + 4 }}" text-anchor="end">R${{ v }}</text>
-    {% endfor %}
+  {% call chart_frame(c.left, c.right, c.top, c.baseline, c.ticks, c.bars, 'Ganhos por dia no período', 'R$') %}
     {% for bar in c.bars %}
       <g class="bar-group">
-        <rect class="hit" x="{{ bar.x - 1 }}" y="0" width="{{ bar.w + 2 }}" height="{{ c.baseline }}"><title>{{ bar.label }}: {{ bar.total|brl }}{% for seg in bar.segs %} · {{ seg.label }} {{ seg.value|brl }}{% endfor %}</title></rect>
-        {% for seg in bar.segs %}<rect class="seg {{ 's-shopee-fin' if seg.key == 'shopee' else 's-vendas' }}" x="{{ bar.x }}" y="{{ seg.y }}" width="{{ bar.w }}" height="{{ seg.h }}" rx="2"><title>{{ bar.label }} · {{ seg.label }}: {{ seg.value|brl }}</title></rect>{% endfor %}
-        {% if bar.show_label %}<text class="axis-label" x="{{ bar.x + bar.w / 2 }}" y="{{ c.height - 6 }}" text-anchor="middle">{{ bar.label }}</text>{% endif %}
+        <rect class="hit" x="{{ bar.x - 1 }}" y="{{ c.top }}" width="{{ bar.w + 2 }}" height="{{ c.baseline - c.top }}"><title>{{ bar.label }}: {{ bar.total|brl }}{% for seg in bar.segs %} · {{ seg.label }} {{ seg.value|brl }}{% endfor %}</title></rect>
+        {% for seg in bar.segs %}<rect class="seg {{ 's-shopee-fin' if seg.key == 'shopee' else 's-vendas' }}" x="{{ bar.x }}" y="{{ seg.y }}" width="{{ bar.w }}" height="{{ seg.h }}"><title>{{ bar.label }} · {{ seg.label }}: {{ seg.value|brl }}</title></rect>{% endfor %}
       </g>
     {% endfor %}
-    <line class="base-line" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ c.baseline }}" y2="{{ c.baseline }}"></line>
-  </svg>
+  {% endcall %}
   {% if table %}<details class="table-view">
     <summary>Ver em tabela</summary>
     <div class="table-wrap"><table>

@@ -182,4 +182,4 @@ def _chart(per_day: dict, start: date, end: date, w: int = W, h: int = H) -> dic
         bars.append(bar)
     ticks = [(round(h - PAD_B - plot_h * f, 1), (y_max * Decimal(str(f))).quantize(Decimal("1"))) for f in (0, .5, 1)]
     return {"bars": bars, "ticks": ticks, "width": w, "height": h, "baseline": h - PAD_B,
-            "left": PAD_L, "right": w - PAD_R}
+            "left": PAD_L, "right": w - PAD_R, "top": PAD_T}

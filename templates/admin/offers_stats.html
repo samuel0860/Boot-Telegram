@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% from "admin/_macros.html" import page_header, help, csrf with context %}
+{% from "admin/_macros.html" import page_header, help, csrf, chart_frame with context %}
 {% from "admin/_icons.html" import icon with context %}
 {% block title %}Estatísticas{% endblock %}
 {% block content %}
@@ -79,22 +79,16 @@
     </ul>
   </div>
   {% if s.total %}
-  <svg class="chart" viewBox="0 0 {{ s.width }} {{ s.height }}" role="img" aria-label="Posts por dia, por loja, nos últimos {{ s.days }} dias">
-    {% for y, v in s.ticks %}
-      <line class="grid-line" x1="{{ s.plot_left }}" x2="{{ s.plot_right }}" y1="{{ y }}" y2="{{ y }}"></line>
-      <text class="axis-label" x="{{ s.plot_left - 6 }}" y="{{ y + 4 }}" text-anchor="end">{{ v }}</text>
-    {% endfor %}
+  {% call chart_frame(s.plot_left, s.plot_right, s.plot_top, s.baseline, s.ticks, s.bars, 'Posts por dia, por loja, nos últimos ' ~ s.days ~ ' dias') %}
     {% for bar in s.bars %}
       <g class="bar-group">
-        <rect class="hit" x="{{ bar.x - 1 }}" y="0" width="{{ bar.w + 2 }}" height="{{ s.baseline }}"><title>{{ bar.label }}: {{ bar.total }} post{{ 's' if bar.total != 1 }}{% for seg in bar.segments %} · {{ seg.label }} {{ seg.count }}{% endfor %}</title></rect>
+        <rect class="hit" x="{{ bar.x - 1 }}" y="{{ s.plot_top }}" width="{{ bar.w + 2 }}" height="{{ s.baseline - s.plot_top }}"><title>{{ bar.label }}: {{ bar.total }} post{{ 's' if bar.total != 1 }}{% for seg in bar.segments %} · {{ seg.label }} {{ seg.count }}{% endfor %}</title></rect>
         {% for seg in bar.segments %}
-          <rect class="seg s-{{ seg.store }}" x="{{ bar.x }}" y="{{ seg.y }}" width="{{ bar.w }}" height="{{ seg.h }}" rx="2"><title>{{ bar.label }} · {{ seg.label }}: {{ seg.count }}</title></rect>
+          <rect class="seg s-{{ seg.store }}" x="{{ bar.x }}" y="{{ seg.y }}" width="{{ bar.w }}" height="{{ seg.h }}"><title>{{ bar.label }} · {{ seg.label }}: {{ seg.count }}</title></rect>
         {% endfor %}
-        {% if bar.show_label %}<text class="axis-label" x="{{ bar.x + bar.w / 2 }}" y="{{ s.height - 6 }}" text-anchor="middle">{{ bar.label }}</text>{% endif %}
       </g>
     {% endfor %}
-    <line class="base-line" x1="{{ s.plot_left }}" x2="{{ s.plot_right }}" y1="{{ s.baseline }}" y2="{{ s.baseline }}"></line>
-  </svg>
+  {% endcall %}
   <details class="table-view">
     <summary>Ver em tabela</summary>
     <div class="table-wrap"><table class="table">

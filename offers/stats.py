@@ -74,6 +74,7 @@ class Stats:
     baseline: float = H - PAD_B
     plot_left: int = PAD_L
     plot_right: int = W - PAD_R
+    plot_top: int = PAD_T
 
 
 def _nice_max(value: int) -> int:
