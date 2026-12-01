@@ -292,6 +292,137 @@ Retorna os cartões da Central. Cada bot traz:
 
 Liga ou desliga o bot. Só o administrador principal pode fazer isso; os outros recebem `403` (`forbidden`). Se o bot não tem destino, volta `409` (`no_targets`).
 
+## Bots — configuração completa
+
+Tudo o que a página do bot faz no site (`/admin/offers/bots/...`) também existe aqui. O que o app mostra e o que o site mostra é a mesma coisa: mudou num, aparece no outro.
+
+Regras gerais:
+- Bot, destino ou oferta de outra conta responde `404` (`not_found`), igual a um que não existe.
+- Ler (`GET`, prévia do modelo, ofertas) vale para todos os acessos da conta. **Mudar a configuração** é só do administrador principal: os outros recebem `403` (`forbidden`). O campo `can_edit` do detalhe e das opções diz se mostra os botões de editar.
+- Corpo sempre em JSON. Erro de formulário: `422` com `code` e, quando é de um campo, `errors` com um texto por campo:
+
+  ```json
+  {"detail": {"message": "Confira os campos marcados.", "code": "invalid_settings",
+              "errors": {"interval_minutes": "Use um valor de 10 a 1440.", "active_hours": "Horário inválido: ..."}}}
+  ```
+- As ações que mudam o bot respondem `{"message": "texto para mostrar", "bot": {...}}`, em que `bot` é o detalhe atualizado (igual ao `GET /bots/{id}`). Mostre o `message` e troque a tela pelo `bot`.
+- Toda mudança vai para o Histórico com `via: "app"`.
+
+### `GET /bots/options`: listas e textos dos formulários
+
+O app não tem listas fixas: lojas, categorias, ordenações, limites, textos de ajuda e marcadores do modelo vêm daqui. Principais chaves:
+- `can_edit`, `plan` (`key`, `name`, `max_offer_bots`, `whatsapp`, `daily_posts`);
+- `bots`: `count`, `max`, `can_create`, `limit_message` (texto quando o plano não permite mais bots), `name_max_length`;
+- `stores[]`: `key` (`shopee`, `mercadolivre`, `amazon`, `tiktok`), `name`, `short`, `label`, `account_ready` (a conta da loja está cadastrada), `missing_message`, `settings_web_path`;
+- `ml_categories[]` (`id`, `name`), `modes[]`, `rank_by[]` (`value`, `label`, `help`), `sorts.shopee|amazon|tiktok[]` (`value`, `label`);
+- `fields.search`: `int` (com `label`, `unit`, `min`, `max`, `default`, `help`), `price`, `bool`, `list` (`max_items`, `max_chars`, `pattern`, `placeholder`), `choice` (`values`), `active_hours`; `fields.whatsapp` (limites do ritmo); `fields.template`;
+- `template`: `default_template`, `placeholders[]` (`name`, `token`, `description`), `formatting[]`, `rules[]`;
+- `copy_groups[]` (`key`, `label`, `default`), `telegram` (passos do @BotFather, exemplos e limites), `whatsapp` (passos para ler o QR, nomes dos estados, `poll_seconds`, `qr_refresh_seconds`, `max_groups`), `offer_statuses[]`, `offer_targets[]`, `offer_fields`, `help` (pausar todos, copiar, excluir, buscar agora).
+
+### `GET /bots/{id}`: detalhe do bot
+
+Traz tudo o que a página do bot mostra. Com `?whatsapp=1`, inclui também a situação ao vivo do número (`whatsapp.connection`); sem ele, `connection` vem `null` (é mais rápido).
+
+- `id`, `name`, `is_active`, `created_at`, `can_edit`;
+- `status`: `level`, `level_label`, `problems[]`, `running`, `ready`, `label` (“Rodando”, “Ligado, mas falta configurar”, “Desligado”), `hint`, `paused_by_all`, `offers_module_online`, `last_post_at`, `next_search_at`, `last_search` (`summary`, `ok`, `by`, `at`) ou `null`;
+- `stats`: `posted_24h`, `whatsapp_24h`, `queued`, `waiting`, `posted`, `discarded`, `failed`, `whatsapp_pending`;
+- `setup` (igual ao `GET /bots`, cada passo com `section`) e `checklist[]` (`key`, `label`, `done`, `optional`, `section`);
+- `flow`: os blocos da aba Fluxo. `chain[]` (gatilho, lojas, filtros, horário, modelo) e `outputs[]` (Telegram, WhatsApp), cada um com `key`, `title`, `subtitle`, `icon`, `status` (`ok`, `warn`, `off`, `lock`), `lines[]`, `hint` e `section` (a tela que abre ao tocar: `search`, `stores`, `filters`, `schedule`, `template`, `telegram`, `whatsapp` ou `plans`); `stores[]` e `problems[]`;
+- `stores[]`: `key`, `name`, `enabled` (ligada neste bot), `account_ready`, `missing_message`;
+- `search`: os valores da busca e dos filtros, nos mesmos nomes do `PATCH /bots/{id}/search` (listas como listas, preços como texto `"19.90"`);
+- `template`: `template`, `is_default`, `default_headline`, `footer`, `preview` (`telegram_html`, `whatsapp_text`);
+- `telegram`: `connected`, `username`, `link`, `token_masked` (o token **nunca** vem inteiro), `targets[]` (`id`, `target_id`, `name`, `is_active`), `seen_chats[]` (canais em que o bot foi adicionado e que ainda não são destino: `id`, `title`, `type`, `can_post`);
+- `whatsapp`: `available_in_plan`, `instance`, `enabled` (envios ligados), `ready`, `started_at` (início do aquecimento), `groups[]`, `settings`, `limits` (`phase` `aquecimento`/`normal`, `warmup_day`, `daily_cap`, `window_hours`, `window_cap`, `interval_minutes`, `sent_today`, `sent_in_window`, `pending`, `last_sent_at`, `next_allowed_at`) e `connection`;
+- `copy_sources[]`: os outros bots da conta (para copiar a configuração).
+
+### Criar, renomear, copiar, excluir
+
+| Rota | Corpo | Resposta | Erros |
+|---|---|---|---|
+| `POST /bots` | `{"name": "Ofertas Tech"}` | `201` `{message, bot}` | `403 plan_limit`, `422 invalid_name` |
+| `PATCH /bots/{id}` | `{"name": "Novo nome"}` | `{message, bot}` | `422 invalid_name` |
+| `POST /bots/{id}/copy` | `{"source_id": 2, "groups": ["busca", "post", "whatsapp"]}` | `{message, copied[], bot}` | `422 invalid_copy`, `404` |
+| `POST /bots/{id}/delete` | `{"confirm_name": "nome exato do bot"}` | `{"deleted": true, message}` | `422 confirm_name_mismatch` |
+| `POST /bots/pause-all` | — | `{count, message}` | |
+| `POST /bots/resume-all` | — | `{count, message}`: religa só os que “Pausar todos” desligou | |
+
+Ligar/desligar um bot continua em `POST /bots/{id}/toggle`. Excluir também desconecta o número do WhatsApp do bot.
+
+### Busca e filtros: `PATCH /bots/{id}/search`
+
+Mande só os campos que mudaram. Os nomes, limites e opções estão em `GET /bots/options` → `fields.search`.
+
+```json
+{"stores": {"shopee": true, "mercadolivre": false}, "mode": "auto", "interval_minutes": 45,
+ "max_posts_per_cycle": 3, "spacing_seconds": 120, "no_repeat_days": 7, "active_hours": "08:00-23:00",
+ "min_discount": 20, "min_price": "0", "max_price": "250.00", "blocked_words": ["capinha", "usado"],
+ "skip_fake": true, "rank_by": "discount", "track_links": false, "ml_require_affiliate": true,
+ "categories": ["MLB1051"], "keywords": ["air fryer"], "shopee_keywords": [], "shopee_categories": ["100636"],
+ "shopee_sort": "sales", "amazon_keywords": [], "amazon_nodes": [], "amazon_sort": "featured",
+ "tiktok_keywords": [], "tiktok_sort": "commission_rate", "tiktok_min_commission": 0}
+```
+
+- `active_hours` vazio = 24 horas. Listas de palavras-chave: até 10 itens.
+- Pelo menos uma loja precisa ficar ligada. Campo desconhecido também dá erro.
+- Erro: `422 invalid_settings` com `errors` por campo. Com erro, nada é salvo.
+
+### Modelo do post
+
+- `PATCH /bots/{id}/template` → `{"template": "...", "default_headline": "", "footer": "...", "reset": false}`. Campo ausente = mantém. `reset: true` volta ao modelo padrão e à chamada automática. O modelo precisa ter `{link}` e só usar os marcadores de `options.template.placeholders`; senão `422 invalid_template`.
+- `POST /bots/{id}/template/preview` → mesmo corpo, sem salvar. Resposta: `{"errors": [], "telegram_html": "...", "whatsapp_text": "..."}`, com um produto de exemplo. Use para a prévia enquanto a pessoa digita. `telegram_html` usa `<b>`, `<i>` e `<s>`; `whatsapp_text` usa `*`, `_` e `~`.
+
+### Telegram
+
+| Rota | Corpo | Erros |
+|---|---|---|
+| `PUT /bots/{id}/telegram/token` | `{"token": "123456:ABC..."}` | `422 invalid_token` (formato errado ou recusado pelo Telegram), `409 token_in_use` (token do bot de vendas ou já usado em outro bot) |
+| `DELETE /bots/{id}/telegram/token` | — | |
+| `POST /bots/{id}/targets` | `{"target_id": "@meucanal", "name": "Canal Ofertas"}` → `201` `{message, target, bot}` | `422 invalid_target` |
+| `POST /bots/{id}/targets/{target_id}/toggle` | — → `{message, target, bot}` | `404` |
+| `DELETE /bots/{id}/targets/{target_id}` | — → `{message, bot}` | `404` |
+
+`target_id` na URL é o `id` do destino (número), não o `@canal`. Para adicionar um canal de `telegram.seen_chats`, mande `{"target_id": "<id>", "name": "<title>"}`. Pausar/remover também serve para os grupos do WhatsApp.
+
+### Testar lojas e buscar agora
+
+- `POST /bots/{id}/test` → `{"ok": false, "results": [{"step": "Mercado Livre · Autenticação", "ok": false, "detail": "..."}]}`.
+- `POST /bots/{id}/run` → busca ofertas agora (pode levar até 1 minuto; mostre carregando). Resposta: `{kind, message, summary, collected, eligible, new, queued, suspicious, no_affiliate, errors[]}`. `kind` é `ok`, `warn` ou `error` (cor do aviso).
+
+### Ofertas: restaurar e editar
+
+- `POST /bots/{bot_id}/offers/{offer_id}/restore` → volta a oferta descartada (ou com falha) para “Aguardando”. Resposta: `{message, offer}`. Erro `409 not_restorable` se ela não está descartada nem com falha.
+- `PATCH /bots/{bot_id}/offers/{offer_id}` → `{"affiliate_url": "https://meli.la/...", "headline": "BAIXOU", "coupon": "DESC10"}`. Campo ausente (ou `null`) não muda; `""` apaga. Erro `422 invalid_affiliate_url` (precisa começar com `https://`).
+
+`offer` é igual a um item de `GET /offers`, mais `caption_telegram`, `caption_whatsapp` (o post pronto) e `needs_affiliate_link`.
+
+### WhatsApp
+
+| Rota | Corpo | Resposta | Erros |
+|---|---|---|---|
+| `GET /bots/{id}/whatsapp` (`?qr=1`) | — | bloco `whatsapp` com `connection` | |
+| `POST /bots/{id}/whatsapp/connect` | — | bloco `whatsapp` com `connection.qr_image` | `403 plan_upgrade_required`, `503 whatsapp_unavailable` |
+| `PUT /bots/{id}/whatsapp/groups` | `{"group_ids": ["1203...@g.us"]}` | `{message, count, bot}` | |
+| `PATCH /bots/{id}/whatsapp/settings` | `{"warmup_days": 7, "warmup_per_day": 5, "max_per_window": 5, "window_hours": 4, "max_per_day": 20, "group_delay_seconds": 10, "max_age_hours": 6}` (só os que mudaram) | `{message, bot}` | `422 invalid_settings` |
+| `POST /bots/{id}/whatsapp/toggle` | — | `{message, enabled, bot}` | `409 no_groups` |
+| `POST /bots/{id}/whatsapp/test` | `{"group_id": "1203...@g.us"}` | `{message}` | `422 invalid_group`, `502 whatsapp_send_failed` |
+| `POST /bots/{id}/whatsapp/warmup/reset` | — | `{message, bot}` | |
+| `POST /bots/{id}/whatsapp/logout` | — | `{message, bot}` (os envios ficam pausados) | `503 whatsapp_unavailable` |
+
+`connection` traz:
+- `state`: `open` (conectado), `connecting` (esperando o QR), `close`, `missing` (número nunca conectado) ou `unknown` (serviço fora); e `state_label`;
+- `connected`, `number` (`+5511...`);
+- `available_groups[]`: grupos de que o número participa (`id`, `name`, `size`, `selected`). Só vem com o número conectado;
+- `qr_image`: o QR Code como `data:image/png;base64,...`;
+- `waiting_qr`, `error`, `poll_seconds` (3) e `qr_refresh_seconds` (20).
+
+Como conectar o número:
+1. `POST /bots/{id}/whatsapp/connect`. Mostre `connection.qr_image`: tire o prefixo `data:image/png;base64,`, decodifique o base64 e mostre com `Image.memory`. Mostre também os passos de `options.whatsapp.connect_steps`.
+2. A cada `poll_seconds` (3 s), chame `GET /bots/{id}/whatsapp` (sem `qr`; é rápido e não gera QR novo).
+3. A cada `qr_refresh_seconds` (20 s), se ainda não conectou, chame `GET /bots/{id}/whatsapp?qr=1` e troque a imagem (o QR do WhatsApp vence).
+4. Quando `connection.state` virar `open`, pare de consultar e mostre `available_groups` para escolher. Salve com `PUT /bots/{id}/whatsapp/groups` e ligue os envios com `POST /bots/{id}/whatsapp/toggle`. Os envios só começam com o bot ligado (`POST /bots/{id}/toggle`).
+
+Só o administrador principal recebe o QR (para os outros, `qr_image` vem `null`). O WhatsApp depende do plano (`available_in_plan`).
+
 ## Ofertas
 
 ### `GET /offers?bot=1&status=new&page=1`
