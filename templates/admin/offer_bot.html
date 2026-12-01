@@ -10,7 +10,7 @@
   <a class="btn btn-secondary" href="/admin/offers?bot={{ bot.id }}">{{ icon('tag') }}Ofertas deste bot</a>
 {% endcall %}
 
-<div class="segmented">
+<div class="segmented tabs-wrap">
   {% for key, label in tabs.items() %}<a href="?tab={{ key }}" class="{{ 'on' if tab == key }}">{{ label }}</a>{% endfor %}
 </div>
 
@@ -377,7 +377,7 @@
 </div>
 
 {# ======================================================== LATERAL #}
-<aside class="sticky aside-first">
+<aside class="sticky">
   <section class="card">
     <div class="status-hero">
       <span class="status-dot {{ 'on' if bot.is_active }}"></span>

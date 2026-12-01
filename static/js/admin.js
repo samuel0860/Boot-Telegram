@@ -136,6 +136,13 @@ document.addEventListener("change", function (e) {
       var i = 0;
       Array.prototype.forEach.call(tr.children, function (td) {
         if (!td.hasAttribute("data-label")) td.setAttribute("data-label", heads[i] || "");
+        // célula de várias linhas (nome + detalhes): agrupa para não espremer cada pedaço lado a lado
+        if (td.querySelector("br") && !td.classList.contains("actions")) {
+          var cell = document.createElement("div");
+          cell.className = "cell";
+          while (td.firstChild) cell.appendChild(td.firstChild);
+          td.appendChild(cell);
+        }
         i += td.colSpan || 1;
       });
     });
