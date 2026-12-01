@@ -57,6 +57,10 @@ app.add_middleware(
 )
 
 
+# Respostas públicas que podem ficar em cache por pouco tempo (o próprio endpoint define o Cache-Control)
+CACHEABLE_PATHS = frozenset({"/api/v1/app/config"})
+
+
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     response = await call_next(request)
@@ -72,7 +76,7 @@ async def security_headers(request: Request, call_next):
         )
     if settings.is_production:
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-    if request.url.path.startswith(("/admin", "/api/")):
+    if request.url.path.startswith(("/admin", "/api/")) and request.url.path not in CACHEABLE_PATHS:
         response.headers["Cache-Control"] = "no-store"
     return response
 

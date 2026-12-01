@@ -1,4 +1,4 @@
-"""API v1 do app: login (senha ou Google), painel, financeiro, bots e ofertas.
+"""API v1 do app: login (senha, Google ou Apple), painel, financeiro, bots e ofertas.
 
 Respostas em JSON. Valores em dinheiro vão como texto com ponto ("14.30") para não perder centavos;
 datas em ISO 8601 (UTC). Erros: {"detail": {"message": "...", "code": "..."}}.
@@ -9,16 +9,26 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from admin import totp
-from admin.auth import authenticate, complete_login, google_admin, ip_blocked, register_failure
+from admin.auth import apple_admin, authenticate, complete_login, google_admin, ip_blocked, register_failure
 from api.deps import ApiUser, api_superuser, api_user, api_user_any, client_ip, unauthorized
 from config import settings
-from core import alert_service, api_tokens, google_auth, lgpd, settings_service, tenancy
+from core import (
+    alert_service,
+    api_tokens,
+    app_config,
+    apple_auth,
+    google_auth,
+    lgpd,
+    settings_service,
+    tenancy,
+    web_login,
+)
 from core.audit import log_event, utcnow
 from core.tenancy import ALL_ACCOUNTS
 from database import get_db
@@ -67,6 +77,26 @@ class GoogleIn(BaseModel):
     id_token: str = Field(max_length=4096)
     code: str | None = Field(None, max_length=12)
     device: str = Field("Aplicativo", max_length=120)
+
+
+class AppleIn(BaseModel):
+    identity_token: str = Field(max_length=4096, description="identityToken do sign_in_with_apple")
+    code: str | None = Field(None, max_length=12)
+    device: str = Field("Aplicativo", max_length=120)
+    name: str | None = Field(None, max_length=120, description="Nome (a Apple só manda no 1º login); "
+                                                               "não é usado aqui, reenvie em /auth/signup")
+
+
+APPLE_NOT_CONFIGURED = "O login com Apple ainda não foi configurado no servidor."
+
+
+def _apple_identity(token: str) -> apple_auth.AppleIdentity:
+    if not settings.apple_login_enabled:
+        raise err(503, APPLE_NOT_CONFIGURED, "apple_not_configured")
+    try:
+        return apple_auth.verify_identity_token(token, settings.apple_client_ids)
+    except apple_auth.AppleAuthError as exc:
+        raise unauthorized(str(exc), "apple_invalid") from exc
 
 
 def _check_2fa(db: Session, admin: AdminUser, code: str | None, ip: str | None) -> None:
@@ -119,6 +149,19 @@ def login_google(body: GoogleIn, request: Request, db: Session = Depends(get_db)
         return _session_out(db, admin, body.device, "google", ip)
 
 
+@router.post("/auth/apple")
+def login_apple(body: AppleIn, request: Request, db: Session = Depends(get_db)):
+    """Entrar com Apple: vale pelo identificador da Apple; no 1º login, pelo e-mail igual ao do acesso."""
+    ident = _apple_identity(body.identity_token)
+    ip = client_ip(request)
+    with tenancy.unscoped():
+        admin, error = apple_admin(db, ident, ip)
+        if admin is None:
+            raise unauthorized(error, "apple_not_linked")
+        _check_2fa(db, admin, body.code, ip)
+        return _session_out(db, admin, body.device, "apple", ip)
+
+
 class SignupAccountIn(BaseModel):
     name: str = Field("", max_length=120)
     email: str = Field("", max_length=255, description="Não precisa com id_token (vem do Google)")
@@ -126,6 +169,7 @@ class SignupAccountIn(BaseModel):
     document: str = Field(max_length=30, description="CPF ou CNPJ")
     password: str = Field("", max_length=256, description="Não precisa com id_token")
     id_token: str | None = Field(None, max_length=4096, description="Criar conta com Google")
+    apple_identity_token: str | None = Field(None, max_length=4096, description="Criar conta com Apple")
     accept_terms: bool = False
     device: str = Field("Aplicativo", max_length=120)
 
@@ -136,7 +180,12 @@ def create_account(body: SignupAccountIn, request: Request, db: Session = Depend
     from core import signup
 
     ip = client_ip(request)
-    google = None
+    google = apple = None
+    if body.id_token and body.apple_identity_token:
+        raise HTTPException(422, detail={"message": "Use só um: Google ou Apple.", "code": "signup_invalid",
+                                         "errors": ["Use só um: Google ou Apple."]})
+    if body.apple_identity_token:
+        apple = _apple_identity(body.apple_identity_token)
     if body.id_token:
         if not settings.google_audiences:
             raise err(503, "O login com Google ainda não foi configurado no servidor.", "google_not_configured")
@@ -148,12 +197,12 @@ def create_account(body: SignupAccountIn, request: Request, db: Session = Depend
         try:
             admin = signup.create_account(db, name=body.name, email=body.email, phone=body.phone,
                                           document=body.document, password=body.password,
-                                          accept_terms=body.accept_terms, ip=ip, google=google)
+                                          accept_terms=body.accept_terms, ip=ip, google=google, apple=apple)
         except signup.SignupError as exc:
             db.rollback()
             raise HTTPException(422, detail={"message": str(exc), "code": "signup_invalid",
                                              "errors": exc.errors}) from exc
-        return _session_out(db, admin, body.device, "google" if google else "senha", ip)
+        return _session_out(db, admin, body.device, "google" if google else "apple" if apple else "senha", ip)
 
 
 class ForgotIn(BaseModel):
@@ -265,6 +314,47 @@ def account_export(user: ApiUser = Depends(api_user), db: Session = Depends(get_
     return export_data(db, _admin(db, user))
 
 
+class DeleteRequestIn(BaseModel):
+    password: str = Field("", max_length=256)
+
+
+def _deletion_refused(exc: lgpd.DeletionRefused) -> HTTPException:
+    if exc.code == "invalid_password":
+        return err(422, "Senha incorreta.", "invalid_password")
+    if exc.code == "platform":
+        return err(403, str(exc), "forbidden")
+    return err(403, "Só o administrador principal da conta pode pedir a exclusão.", "forbidden")
+
+
+@router.post("/account/delete-request")
+def account_delete_request(body: DeleteRequestIn, request: Request, user: ApiUser = Depends(api_user_any),
+                           db: Session = Depends(get_db)):
+    """Pede a exclusão da conta (LGPD), igual a Minha conta no site. Vale com o cadastro incompleto."""
+    account = db.get(Account, user.account_id, with_for_update=True)
+    admin = _admin(db, user)
+    try:
+        if lgpd.request_deletion(admin, account, body.password):
+            log_event(db, "account_deletion_requested", admin_user_id=admin.id, ip_address=client_ip(request),
+                      via="app")
+    except lgpd.DeletionRefused as exc:
+        db.rollback()
+        raise _deletion_refused(exc) from exc
+    db.commit()
+    return _me(db, admin)
+
+
+@router.post("/account/delete-request/cancel")
+def account_delete_cancel(request: Request, user: ApiUser = Depends(api_user_any), db: Session = Depends(get_db)):
+    account = db.get(Account, user.account_id, with_for_update=True)
+    admin = _admin(db, user)
+    if not admin.is_superuser:
+        raise err(403, "Só o administrador principal da conta pode cancelar o pedido.", "forbidden")
+    if lgpd.cancel_deletion(admin, account):
+        log_event(db, "account_deletion_cancelled", admin_user_id=admin.id, ip_address=client_ip(request), via="app")
+    db.commit()
+    return _me(db, admin)
+
+
 @router.get("/me")
 def me(user: ApiUser = Depends(api_user_any), db: Session = Depends(get_db)):
     return _me(db, _admin(db, user))
@@ -283,6 +373,38 @@ def device_revoke(token_id: int, user: ApiUser = Depends(api_user_any), db: Sess
         raise err(404, "Aparelho não encontrado.", "not_found")
     log_event(db, "api_token_revoked", admin_user_id=user.admin_id, token_id=token_id)
     db.commit()
+
+
+# --------------------------------------------------------------------------- #
+# Configuração do app e atalho para o painel do site
+# --------------------------------------------------------------------------- #
+APP_CONFIG_MAX_AGE = 300
+
+
+@router.get("/app/config")
+def app_config_view(response: Response, db: Session = Depends(get_db)):
+    """Público (sem token): versões, lojas, manutenção, telas ligadas e o menu de atalhos do site."""
+    response.headers["Cache-Control"] = f"public, max-age={APP_CONFIG_MAX_AGE}"
+    return app_config.public(db)
+
+
+class WebSessionIn(BaseModel):
+    next: str = Field("/admin/", max_length=2000, description="Caminho do painel (começa com /admin/)")
+
+
+@router.post("/web-session")
+def web_session(body: WebSessionIn, request: Request, user: ApiUser = Depends(api_user),
+                db: Session = Depends(get_db)):
+    """Link de uso único (60 s) que abre o painel do site já logado, no caminho `next`."""
+    if not web_login.valid_next(body.next):
+        raise err(422, "Endereço do painel inválido. Use um caminho que comece com /admin/.", "invalid_next")
+    ip = client_ip(request)
+    token, row = web_login.issue(db, admin_user_id=user.admin_id, account_id=user.account_id,
+                                 next_path=body.next, ip=ip)
+    log_event(db, "app_web_session_issued", admin_user_id=user.admin_id, ip_address=ip, next=body.next,
+              api_token_id=user.token_id)
+    db.commit()
+    return {"url": f"{settings.public_base_url}/admin/app-login?t={token}", "expires_at": iso(row.expires_at)}
 
 
 # --------------------------------------------------------------------------- #

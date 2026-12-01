@@ -24,11 +24,12 @@ from admin.auth import (
 )
 from admin.common import flash, redirect, render
 from config import settings
-from core import google_auth
-from core.audit import log_event
+from core import google_auth, tenancy, web_login
+from core.audit import log_event, utcnow
 from core.tenancy import ALL_ACCOUNTS
 from database import get_db
 from models import (
+    Account,
     AdminUser,
 )
 
@@ -180,6 +181,42 @@ def login_2fa_submit(request: Request, code: str = Form(..., max_length=12), _cs
     complete_login(db, admin, ip)
     login_session(request, admin)
     return redirect("/admin/")
+
+
+# --------------------------------------------------------------------------- #
+# Link do app: abre o painel já logado (POST /api/v1/web-session gera o link)
+# --------------------------------------------------------------------------- #
+APP_LINK_INVALID = ("Este link do app expirou ou já foi usado. Toque de novo no atalho do app "
+                    "ou entre com seu e-mail e senha.")
+APP_LINK_BLOCKED = "Não foi possível entrar por este link: o acesso ou a conta está desativado."
+
+
+@router.get("/app-login")
+def app_login(request: Request, t: str = "", db: Session = Depends(get_db)):
+    """Usa o link (uma vez, até 60 s) e cria a sessão do painel como o login normal. O 2FA não é pedido de
+    novo: o app só gera o link com um acesso que já passou por ele."""
+    ip = client_ip(request)
+    with tenancy.unscoped():          # quem abre pode já estar logado em outra conta neste navegador
+        used = web_login.consume(db, t)
+        if used is None:
+            log_event(db, "app_web_session_failed", ip_address=ip, reason="invalid")
+            db.commit()
+            flash(request, APP_LINK_INVALID, "error")
+            return redirect("/admin/login")
+        admin = db.get(AdminUser, used.admin_user_id, execution_options={ALL_ACCOUNTS: True})
+        account = db.get(Account, admin.account_id) if admin is not None else None
+        if (admin is None or account is None or admin.account_id != used.account_id or not admin.is_active
+                or (admin.locked_until and admin.locked_until > utcnow()) or not account.is_active):
+            log_event(db, "app_web_session_failed", admin_user_id=used.admin_user_id, ip_address=ip,
+                      reason="blocked")
+            db.commit()
+            request.session.clear()
+            flash(request, APP_LINK_BLOCKED, "error")
+            return redirect("/admin/login")
+        log_event(db, "app_web_session_used", admin_user_id=admin.id, ip_address=ip, next=used.next_path)
+        complete_login(db, admin, ip)          # registra o login e faz commit
+        login_session(request, admin)
+    return redirect(used.next_path)
 
 
 # --------------------------------------------------------------------------- #

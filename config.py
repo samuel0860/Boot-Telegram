@@ -123,6 +123,11 @@ class Settings:
     google_app_client_ids: tuple[str, ...] = field(default_factory=lambda: tuple(
         c.strip() for c in _str("GOOGLE_APP_CLIENT_IDS").split(",") if c.strip()))
 
+    # Entrar com Apple (app iOS). APPLE_CLIENT_IDS: "aud" aceitos no identity_token, separados por vírgula
+    # (no app nativo é o bundle, ex.: br.com.raizdev.achadinhopro). Vazio desliga o login com Apple.
+    apple_client_ids: tuple[str, ...] = field(default_factory=lambda: tuple(
+        c.strip() for c in _str("APPLE_CLIENT_IDS").split(",") if c.strip()))
+
     # LGPD: versão dos Termos de Uso/Política em vigor. Mudou o texto? Troque a data e todos aceitam de novo.
     # Vazio desliga o pedido de cadastro/aceite (só para testes).
     terms_version: str = field(default_factory=lambda: _str("TERMS_VERSION", "2026-12-01"))
@@ -145,6 +150,13 @@ class Settings:
 
     # App (API /api/v1): validade do acesso de cada aparelho
     api_token_days: int = field(default_factory=lambda: _int("API_TOKEN_DAYS", 60))
+    # App: valores iniciais de GET /api/v1/app/config (a equipe da plataforma muda depois em
+    # Clientes da plataforma → Aplicativo, sem reiniciar nada)
+    app_min_version: str = field(default_factory=lambda: _str("APP_MIN_VERSION", "1.0.0"))
+    app_latest_version: str = field(default_factory=lambda: _str("APP_LATEST_VERSION", "1.0.0"))
+    app_store_android: str = field(default_factory=lambda: _str(
+        "APP_STORE_ANDROID", "https://play.google.com/store/apps/details?id=br.com.raizdev.achadinhopro"))
+    app_store_ios: str = field(default_factory=lambda: _str("APP_STORE_IOS"))
 
     # Painel administrativo
     session_max_age_seconds: int = field(default_factory=lambda: _int("SESSION_MAX_AGE_SECONDS", 8 * 3600))
@@ -162,6 +174,10 @@ class Settings:
     @property
     def google_audiences(self) -> frozenset[str]:
         return frozenset(a for a in (self.google_client_id, *self.google_app_client_ids) if a)
+
+    @property
+    def apple_login_enabled(self) -> bool:
+        return bool(self.apple_client_ids)
 
     @property
     def is_production(self) -> bool:

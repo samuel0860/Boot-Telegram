@@ -505,6 +505,9 @@ class AdminUser(AccountScoped, TimestampMixin, Base):
     # Entrar com Google: "sub" é o identificador fixo da conta Google (o e-mail pode mudar)
     google_sub: Mapped[str | None] = mapped_column(String(64), unique=True)
     google_email: Mapped[str | None] = mapped_column(String(255))
+    # Entrar com Apple (app iOS): "sub" fixo da Apple + o e-mail informado (pode ser o relay privado)
+    apple_sub: Mapped[str | None] = mapped_column(String(255), unique=True)
+    apple_email: Mapped[str | None] = mapped_column(String(255))
     # Aceite dos Termos de Uso e da Política de Privacidade (versão, quando e de onde)
     terms_version: Mapped[str | None] = mapped_column(String(20))
     terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -527,6 +530,22 @@ class ApiToken(AccountScoped, Base):
     last_ip: Mapped[str | None] = mapped_column(String(64))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class WebLoginToken(AccountScoped, Base):
+    """Link de uso único (60 s) para o app abrir o painel já logado. Guardamos só o hash do token."""
+
+    __tablename__ = "web_login_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    admin_user_id: Mapped[int] = mapped_column(ForeignKey("admin_users.id", ondelete="CASCADE"), nullable=False,
+                                               index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    next_path: Mapped[str] = mapped_column(String(500), nullable=False, server_default="/admin/")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ip: Mapped[str | None] = mapped_column(String(64))
 
 
 # --------------------------------------------------------------------------- #

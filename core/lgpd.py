@@ -118,3 +118,46 @@ def missing(admin: AdminUser, account: Account | None) -> list[str]:
     if admin.terms_version != settings.terms_version:
         out.append("terms")
     return out
+
+
+# --------------------------------------------------------------------------- #
+# Pedido de exclusão da conta (site: Minha conta; app: POST /api/v1/account/delete-request)
+# --------------------------------------------------------------------------- #
+DELETION_PLATFORM = "A conta principal da plataforma não pode ser excluída por aqui."
+DELETION_DENIED = "Senha incorreta (ou você não é o administrador principal da conta)."
+DELETION_DONE = ("Pedido de exclusão registrado. A equipe confirma por e-mail em até 15 dias. Dados que a lei "
+                 "obriga a guardar (como notas fiscais) ficam pelo prazo legal.")
+
+
+class DeletionRefused(Exception):
+    """code: "platform" (conta principal), "forbidden" (não é o administrador principal) ou "invalid_password"."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+def request_deletion(admin: AdminUser, account: Account, password: str) -> bool:
+    """Marca o pedido de exclusão (sem commit). Só o administrador principal, com a senha dele.
+    Devolve True se o pedido é novo (False = já estava pedido)."""
+    from admin.auth import verify_password
+    from core.audit import utcnow
+
+    if account.is_platform:
+        raise DeletionRefused("platform", DELETION_PLATFORM)
+    if not admin.is_superuser:
+        raise DeletionRefused("forbidden", DELETION_DENIED)
+    if not verify_password(admin.password_hash, password):
+        raise DeletionRefused("invalid_password", DELETION_DENIED)
+    if account.deletion_requested_at is None:
+        account.deletion_requested_at = utcnow()
+        return True
+    return False
+
+
+def cancel_deletion(admin: AdminUser, account: Account) -> bool:
+    """Desfaz o pedido (sem commit). Só o administrador principal. True se havia pedido."""
+    if admin.is_superuser and account.deletion_requested_at:
+        account.deletion_requested_at = None
+        return True
+    return False

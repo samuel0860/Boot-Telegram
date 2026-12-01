@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from admin.auth import current_admin, hash_password, verify_csrf
 from admin.common import audit, flash, redirect, render
 from config import settings
-from core import kiwify, lgpd, plans
+from core import app_config, kiwify, lgpd, plans
 from core.audit import utcnow
 from core.tenancy import ALL_ACCOUNTS
 from database import get_db
@@ -105,7 +105,31 @@ def platform_home(request: Request, admin: AdminUser = Depends(require_platform)
                   bots=_count(db, OfferBot), admins=_count(db, AdminUser), activity=activity, signup_pending=signup,
                   masked_doc=lgpd.masked_document, kiwify_url=kiwify.webhook_url(),
                   mail_ok=settings.mail_enabled, checkout={k: p.checkout_url for k, p in plans.PLANS.items()},
-                  new_password=request.session.pop("new_account_password", None))
+                  new_password=request.session.pop("new_account_password", None),
+                  app_cfg=app_config.load(db), app_features=app_config.FEATURES,
+                  google_app=bool(settings.google_audiences), apple_app=settings.apple_login_enabled)
+
+
+@router.post("/platform/app")
+def platform_app(request: Request, min_version: str = Form(..., max_length=20),
+                 latest_version: str = Form(..., max_length=20), store_android: str = Form("", max_length=500),
+                 store_ios: str = Form("", max_length=500), maintenance_message: str = Form("", max_length=600),
+                 features: list[str] = Form([]), _csrf: None = Depends(verify_csrf),
+                 admin: AdminUser = Depends(require_platform), db: Session = Depends(get_db)):
+    """Configuração do app (GET /api/v1/app/config): versões, lojas, aviso de manutenção e telas ligadas."""
+    values, errors = app_config.validate(min_version=min_version, latest_version=latest_version,
+                                         store_android=store_android, store_ios=store_ios,
+                                         maintenance_message=maintenance_message, features_on=features)
+    if errors:
+        flash(request, " ".join(errors), "error")
+        return redirect("/admin/platform#app")
+    app_config.save(db, values)
+    audit(db, request, admin, "platform_app_config", min_version=values["min_version"],
+          latest_version=values["latest_version"], maintenance=bool(values["maintenance_message"]),
+          features_off=values["features_off"])
+    db.commit()
+    flash(request, "Configuração do app salva. O app recebe em até 5 minutos.")
+    return redirect("/admin/platform#app")
 
 
 @router.post("/platform/accounts/create")

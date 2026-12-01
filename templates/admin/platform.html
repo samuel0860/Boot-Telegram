@@ -82,6 +82,29 @@
   </ul>
 </section>
 
+<section class="card mt-3" id="app">
+  <div class="card-header"><div class="card-icon">{{ icon('zap') }}</div>
+    <div><h2>Aplicativo</h2>
+      <p>O que o app lê ao abrir (<code>/api/v1/app/config</code>). Vale para todos os clientes e chega ao app em até 5 minutos, sem publicar versão nova.</p></div></div>
+  <form method="post" action="/admin/platform/app" class="form">{{ csrf() }}
+    <div class="grid2">
+      <label>Versão mínima {{ help('Quem tiver uma versão menor que esta é obrigado a atualizar o app.') }}<input name="min_version" required maxlength="20" value="{{ app_cfg.min_version }}" placeholder="1.0.0"></label>
+      <label>Última versão {{ help('Quem tiver uma versão menor que esta vê um aviso para atualizar (sem obrigar).') }}<input name="latest_version" required maxlength="20" value="{{ app_cfg.latest_version }}" placeholder="1.0.0"></label>
+      <label>Link na Play Store<input name="store_android" type="url" maxlength="500" value="{{ app_cfg.store_android }}" placeholder="https://play.google.com/store/apps/details?id=..."></label>
+      <label>Link na App Store<input name="store_ios" type="url" maxlength="500" value="{{ app_cfg.store_ios }}" placeholder="https://apps.apple.com/..."></label>
+    </div>
+    <label>Aviso de manutenção {{ help('Se preenchido, o app mostra este aviso. Deixe vazio quando estiver tudo normal.') }}<input name="maintenance_message" maxlength="500" value="{{ app_cfg.maintenance_message }}" placeholder="Ex.: Estamos em manutenção até as 14h."></label>
+    <fieldset><legend>Telas ligadas no app</legend>
+      {% for key, label in app_features.items() %}
+      <label class="check-inline"><input type="checkbox" name="features" value="{{ key }}" {{ 'checked' if key not in app_cfg.features_off }}> {{ label }}</label>
+      {% endfor %}
+    </fieldset>
+    <p class="muted-inline">Entrar com Google no app: {{ 'ligado' if google_app else 'desligado (defina GOOGLE_CLIENT_ID / GOOGLE_APP_CLIENT_IDS no .env)' }}.
+      Entrar com Apple: {{ 'ligado' if apple_app else 'desligado (defina APPLE_CLIENT_IDS no .env)' }}.</p>
+    <button class="btn">{{ icon('check') }}Salvar configuração do app</button>
+  </form>
+</section>
+
 <section class="card mt-3">
   <div class="card-header"><div class="card-icon">{{ icon('plus') }}</div>
     <div><h2>Criar conta manualmente</h2>

@@ -1,8 +1,8 @@
 """Cadastro público (site e app): o cliente cria a própria conta e começa no plano Grátis.
 
 Já pede tudo o que a LGPD/nota fiscal exigem (nome, e-mail, celular, CPF ou CNPJ) e registra o aceite
-dos termos. O CPF/CNPJ só pode ter UMA conta (evita contas grátis repetidas). Com Google, a senha
-não é usada (entra sempre pelo Google; dá para criar uma senha depois em Minha conta).
+dos termos. O CPF/CNPJ só pode ter UMA conta (evita contas grátis repetidas). Com Google ou Apple, a
+senha não é usada (entra sempre pelo Google/Apple; dá para criar uma senha depois em Minha conta).
 """
 from __future__ import annotations
 
@@ -31,16 +31,19 @@ class SignupError(ValueError):
 
 
 def create_account(session: Session, *, name: str, email: str, phone: str, document: str, password: str | None,
-                   accept_terms: bool, ip: str | None, google=None) -> AdminUser:
+                   accept_terms: bool, ip: str | None, google=None, apple=None) -> AdminUser:
     """Cria conta (plano Grátis) + administrador. Faz commit. Erros de validação: SignupError."""
     errors: list[str] = []
-    email = (google.email if google else email).strip().lower()
-    name = name.strip() or (google.name if google else "")
+    social = google or apple
+    email = (social.email if social else email).strip().lower()
+    name = name.strip() or (social.name if social else "")
     if len(name) < 2:
         errors.append("Informe seu nome completo ou a razão social.")
-    if not EMAIL_RE.match(email) or len(email) > 255:
+    if apple is not None and not email:
+        errors.append("A Apple não informou o seu e-mail. Tente de novo ou crie a conta com e-mail e senha.")
+    elif not EMAIL_RE.match(email) or len(email) > 255:
         errors.append("E-mail inválido.")
-    if google is None:
+    if social is None:
         try:
             validate_password_strength(password or "")
         except ValueError as exc:
@@ -74,19 +77,23 @@ def create_account(session: Session, *, name: str, email: str, phone: str, docum
     if google is not None and session.scalar(select(AdminUser.id).where(AdminUser.google_sub == google.sub),
                                              execution_options=OPTS):
         raise SignupError(["Esta conta Google já tem acesso. Entre com o Google."])
+    if apple is not None and session.scalar(select(AdminUser.id).where(AdminUser.apple_sub == apple.sub),
+                                            execution_options=OPTS):
+        raise SignupError(["Esta conta Apple já tem acesso. Entre com a Apple."])
 
     session.add(account)
     session.flush()
     now = utcnow()
     admin = AdminUser(account_id=account.id, username=email[:64], email=email, is_superuser=True,
-                      password_hash=hash_password(password) if google is None
+                      password_hash=hash_password(password) if social is None
                       else hash_password("Gx-" + secrets.token_urlsafe(32)),
                       terms_version=lgpd.terms_version() or None, terms_accepted_at=now, terms_ip=ip,
-                      google_sub=google.sub if google else None, google_email=google.email if google else None)
+                      google_sub=google.sub if google else None, google_email=google.email if google else None,
+                      apple_sub=apple.sub if apple else None, apple_email=apple.email if apple else None)
     session.add(admin)
     session.flush()
     log_event(session, "account_signup", admin_user_id=admin.id, ip_address=ip, account_created=account.id,
-              method="google" if google else "senha", terms_version=admin.terms_version)
+              method="google" if google else "apple" if apple else "senha", terms_version=admin.terms_version)
     session.commit()
     welcome(admin.email, account.name)
     return admin

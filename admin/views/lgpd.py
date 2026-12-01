@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from admin.auth import authenticated_admin, client_ip, current_admin, verify_csrf, verify_password
+from admin.auth import authenticated_admin, client_ip, current_admin, verify_csrf
 from admin.common import audit, flash, redirect, render
 from core import lgpd
 from core.audit import utcnow
@@ -119,7 +119,7 @@ def export_data(db: Session, admin: AdminUser) -> dict:
                   "plano": account.plan, "situacao": account.status.value, "criada_em": iso(account.created_at),
                   "pago_ate": iso(account.paid_until), "exclusao_pedida_em": iso(account.deletion_requested_at)},
         "acessos": [{"usuario": a.username, "email": a.email, "google": a.google_email, "criado_em": iso(a.created_at),
-                     "ultimo_login": iso(a.last_login_at), "dois_fatores": a.totp_enabled,
+                     "apple": a.apple_email, "ultimo_login": iso(a.last_login_at), "dois_fatores": a.totp_enabled,
                      "termos_versao": a.terms_version, "termos_aceitos_em": iso(a.terms_accepted_at),
                      "termos_ip": a.terms_ip} for a in admins],
         "bots_de_ofertas": [{"nome": b.name, "ligado": b.is_active, "telegram": b.telegram_username,
@@ -143,18 +143,15 @@ def account_delete_request(request: Request, password: str = Form(..., max_lengt
                            _csrf: None = Depends(verify_csrf), admin: AdminUser = Depends(current_admin),
                            db: Session = Depends(get_db)):
     account = db.get(Account, admin.account_id, with_for_update=True)
-    if account.is_platform:
-        flash(request, "A conta principal da plataforma não pode ser excluída por aqui.", "error")
+    try:
+        new = lgpd.request_deletion(admin, account, password)
+    except lgpd.DeletionRefused as exc:
+        flash(request, str(exc), "error")
         return redirect("/admin/account#dados")
-    if not admin.is_superuser or not verify_password(admin.password_hash, password):
-        flash(request, "Senha incorreta (ou você não é o administrador principal da conta).", "error")
-        return redirect("/admin/account#dados")
-    if account.deletion_requested_at is None:
-        account.deletion_requested_at = utcnow()
+    if new:
         audit(db, request, admin, "account_deletion_requested")
         db.commit()
-    flash(request, "Pedido de exclusão registrado. A equipe confirma por e-mail em até 15 dias. Dados que a lei "
-                   "obriga a guardar (como notas fiscais) ficam pelo prazo legal.", "warn")
+    flash(request, lgpd.DELETION_DONE, "warn")
     return redirect("/admin/account#dados")
 
 
@@ -162,8 +159,7 @@ def account_delete_request(request: Request, password: str = Form(..., max_lengt
 def account_delete_cancel(request: Request, _csrf: None = Depends(verify_csrf),
                           admin: AdminUser = Depends(current_admin), db: Session = Depends(get_db)):
     account = db.get(Account, admin.account_id, with_for_update=True)
-    if admin.is_superuser and account.deletion_requested_at:
-        account.deletion_requested_at = None
+    if lgpd.cancel_deletion(admin, account):
         audit(db, request, admin, "account_deletion_cancelled")
         db.commit()
         flash(request, "Pedido de exclusão cancelado.")

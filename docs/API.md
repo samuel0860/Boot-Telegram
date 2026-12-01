@@ -14,6 +14,30 @@ API JSON que o app Flutter usa. É o mesmo servidor do painel: o que muda no app
 
   O app decide o que fazer pelo `code` e mostra o `message` ao usuário. Os erros de validação (422) seguem o formato padrão do FastAPI.
 
+## Configuração do app: `GET /app/config`
+
+Público (não precisa de token). O app lê ao abrir. A resposta pode ficar em cache por 5 minutos (`Cache-Control: public, max-age=300`).
+
+```json
+{"min_version": "1.0.0", "latest_version": "1.0.0",
+ "store_urls": {"android": "https://play.google.com/store/apps/details?id=br.com.raizdev.achadinhopro", "ios": null},
+ "maintenance_message": null,
+ "features": {"dashboard": true, "bots": true, "offers": true, "offer_import": true, "finance": true,
+              "plan": true, "account": true, "google_login": true, "apple_login": true},
+ "web_menu": [{"title": "Lojas e APIs", "icon": "store", "path": "/admin/offers/settings"}],
+ "web_base_url": "https://bot.raizdev.com.br",
+ "terms_url": "https://bot.raizdev.com.br/termos", "privacy_url": "https://bot.raizdev.com.br/privacidade"}
+```
+
+- Versão do app menor que `min_version`: bloqueie e mande atualizar (link de `store_urls`). Menor que `latest_version`: só avise.
+- `maintenance_message`: se vier preenchido, mostre o aviso.
+- `features`: tela com `false` fica escondida. `google_login` e `apple_login` dizem se o servidor está pronto para Entrar com Google/Apple (esconda o botão se vier `false`).
+- `web_menu`: atalhos para telas que só existem no site. Ao tocar, peça o link em `POST /web-session` com o `path` do item e abra no navegador. Ícones usados: `bot`, `store`, `chart`, `sales`, `orders`, `coupon`, `history`, `settings`, `help`. Se chegar um nome que o app não conhece, use um ícone padrão.
+
+Hoje o menu traz: Configurar bots (`/admin/offers/bots`), Lojas e APIs (`/admin/offers/settings`), Estatísticas (`/admin/offers/stats`), Bot de vendas (`/admin/sales-bot`), Pedidos e vendas (`/admin/orders`), Cupons (`/admin/coupons`), Histórico (`/admin/logs`), Minha conta no site (`/admin/account`) e Guia rápido (`/admin/ajuda`).
+
+Versões, links das lojas, aviso de manutenção e telas ligadas são mudados pela equipe da plataforma no site, em **Clientes da plataforma → Aplicativo**, sem publicar versão nova. Os valores iniciais vêm do `.env` (`APP_MIN_VERSION`, `APP_LATEST_VERSION`, `APP_STORE_ANDROID`, `APP_STORE_IOS`).
+
 ## Autenticação
 
 1. O app faz login e recebe um `token` (começa com `ap_`). Cada aparelho tem o seu.
@@ -37,6 +61,8 @@ O cookie do painel não serve para a API.
 ```
 
 Para criar a conta com Google, mande `id_token` (do `google_sign_in`) no lugar de `email` e `password`.
+
+Para criar a conta com Apple, mande `apple_identity_token` (o `identityToken` do `sign_in_with_apple`) no lugar de `email` e `password`. O e-mail vem da Apple e pode ser o e-mail privado dela (`...@privaterelay.appleid.com`): ele é aceito. A Apple só manda o nome no primeiro login, então envie o `name` que o usuário digitou ou que a Apple entregou. Mande só um dos dois: `id_token` ou `apple_identity_token`.
 
 Resposta `201`: igual à do login. A conta já sai logada, com o token do aparelho.
 
@@ -93,6 +119,29 @@ A resposta é igual à do login por senha. Possíveis erros:
 | 401 | `2fa_required` | A verificação em duas etapas está ligada |
 | 503 | `google_not_configured` | Falta configurar o Google no servidor |
 
+### `POST /auth/apple`: Entrar com Apple
+
+No Flutter, use o pacote `sign_in_with_apple` e pegue o `identityToken`:
+
+```json
+{"identity_token": "<identityToken>", "device": "iPhone", "code": "123456", "name": "Ana Souza"}
+```
+
+`code` só é necessário com a verificação em duas etapas (mesmo fluxo do login por senha). `name` é opcional e não muda nada no login: guarde-o para o cadastro, caso a resposta seja `apple_not_linked`.
+
+O servidor confere a assinatura da Apple, o emissor (`https://appleid.apple.com`), o `aud` (precisa estar em `APPLE_CLIENT_IDS`; no app é o bundle `br.com.raizdev.achadinhopro`), a validade e se o e-mail está verificado.
+
+O acesso fica ligado ao identificador da Apple. No primeiro login, ele é ligado sozinho quando o e-mail da Apple é **o mesmo** e-mail do acesso no painel. Com o e-mail privado da Apple isso não acontece: o usuário entra com e-mail e senha, ou cria uma conta nova com a Apple.
+
+A resposta é igual à do login por senha. Possíveis erros:
+
+| Erro | `code` | Quando |
+|---|---|---|
+| 401 | `apple_invalid` | O token da Apple não foi aceito |
+| 401 | `apple_not_linked` | A conta Apple não está ligada a nenhum acesso (ou o acesso/conta está desativado) |
+| 401 | `2fa_required`, `2fa_invalid` | A verificação em duas etapas está ligada |
+| 503 | `apple_not_configured` | Falta configurar `APPLE_CLIENT_IDS` no servidor |
+
 ### `POST /auth/logout` → `204`
 
 Desconecta o aparelho atual.
@@ -147,9 +196,59 @@ O plano **Grátis** tem limite de 3 posts por dia, somando todos os bots. Quando
 
 Cópia de todos os dados da conta em JSON (LGPD: acesso e portabilidade).
 
+### `POST /account/delete-request`: pedir a exclusão da conta
+
+Faz o mesmo que **Minha conta → Pedir a exclusão da conta e dos dados** no site.
+
+```json
+{"password": "senha do usuário"}
+```
+
+- Resposta `200`: igual ao `GET /me`, com `account.deletion_requested_at` preenchido. Pedir de novo não muda a data.
+- A equipe confirma por e-mail em até 15 dias. Dados que a lei obriga a guardar (como notas fiscais) ficam pelo prazo legal.
+- Funciona mesmo com o cadastro incompleto (`signup.missing`), para quem quer sair sem completar o cadastro.
+- Quem criou a conta com Google ou Apple não tem uma senha que conheça. Como no site, precisa criar uma senha antes pelo "Esqueci minha senha" (`POST /auth/forgot` ou no site). Mostre esse caminho quando vier `invalid_password`.
+
+| Erro | `code` | Quando |
+|---|---|---|
+| 422 | `invalid_password` | Senha errada (ou vazia) |
+| 403 | `forbidden` | Não é o administrador principal da conta, ou é a conta principal da plataforma |
+
+### `POST /account/delete-request/cancel`
+
+Corpo vazio. Cancela o pedido. Resposta `200`: igual ao `GET /me`, com `account.deletion_requested_at: null`. Só o administrador principal pode cancelar; os outros recebem `403` (`forbidden`).
+
 ### `GET /devices` e `DELETE /devices/{id}`
 
 Lista os aparelhos com o app conectado e desconecta um deles. O item com `"current": true` é o aparelho que fez a chamada.
+
+## Abrir o painel do site já logado: `POST /web-session`
+
+Para as telas que o app não tem (os itens de `web_menu`). Precisa do token e do cadastro completo.
+
+```json
+{"next": "/admin/offers/settings"}
+```
+
+Resposta `200`:
+
+```json
+{"url": "https://bot.raizdev.com.br/admin/app-login?t=wl_...", "expires_at": "2026-12-01T13:05:00+00:00"}
+```
+
+1. Abra a `url` no navegador (ou numa aba do app) logo em seguida.
+2. O link vale **60 segundos** e **uma única vez**. Peça um novo a cada toque no menu.
+3. O site cria a sessão do painel (como o login normal) e abre o caminho de `next`.
+4. Se o link estiver vencido, já usado, ou se o acesso/conta estiver desativado, o site abre a tela de login com um aviso.
+
+O link sempre entra no acesso de quem pediu. A verificação em duas etapas não é pedida de novo, porque o app já passou por ela no login.
+
+`next` precisa ser um caminho do painel: `/admin` ou começar com `/admin/` (pode ter `?consulta`). Não pode ter `//`, `\`, `..`, endereço de outro site, espaço ou quebra de linha.
+
+| Erro | `code` | Quando |
+|---|---|---|
+| 422 | `invalid_next` | `next` fora do painel ou com caracteres proibidos |
+| 403 | `signup_required` | Cadastro incompleto |
 
 ## Painel
 
