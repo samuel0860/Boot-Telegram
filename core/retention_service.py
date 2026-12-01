@@ -61,7 +61,7 @@ def purge_old_records() -> PurgeResult:
     return result
 
 
-def anonymize_user(user_id: int, admin_id: int | None, ip: str | None) -> bool:
+def anonymize_user(user_id: int, admin_id: int | None, ip: str | None, **extra) -> bool:
     """Atende pedido de exclusão (LGPD): remove nome/usuário do Telegram e o
     histórico de ações do cliente. Mantém o ID numérico e os pedidos (registro
     financeiro) — sem eles não é possível tratar estornos e contestações."""
@@ -74,5 +74,5 @@ def anonymize_user(user_id: int, admin_id: int | None, ip: str | None) -> bool:
         user.last_name = None
         user.language_code = None
         session.execute(delete(AccessLog).where(AccessLog.user_id == user_id))
-        log_event(session, "user_anonymized", admin_user_id=admin_id, ip_address=ip, user_id=user_id)
+        log_event(session, "user_anonymized", admin_user_id=admin_id, ip_address=ip, user_id=user_id, **extra)
     return True

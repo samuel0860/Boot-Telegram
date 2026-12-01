@@ -86,7 +86,8 @@ def grant_access_for_order(session: Session, order: Order) -> Subscription:
 
 
 def revoke_subscription(
-    session: Session, sub: Subscription, reason: str, *, admin_user_id: int | None = None, ip: str | None = None
+    session: Session, sub: Subscription, reason: str, *, admin_user_id: int | None = None, ip: str | None = None,
+    **extra,
 ) -> bool:
     if sub.status == SubscriptionStatus.REVOKED:
         return False
@@ -103,6 +104,7 @@ def revoke_subscription(
         admin_user_id=admin_user_id,
         ip_address=ip,
         reason=reason,
+        **extra,
     )
     return True
 

@@ -606,6 +606,241 @@ Corpo: `{"is_active": false}`. Resposta: o item atualizado. Um acesso desativado
 
 Como no site, o perfil (Operador ou Superusuário) é escolhido só na criação.
 
+## Bot de vendas e catálogo
+
+Tudo o que o painel faz em **Bot de vendas** (`/admin/sales-bot`), **Vendas** (pedidos, transações, assinaturas, clientes, funil, cupons) e **Catálogo** (planos, conteúdos, categorias). O que muda no app aparece no site e vice-versa.
+
+Regras comuns:
+- Precisa do token e do cadastro completo (`api_user`). Tudo é da conta do token: IDs de outra conta respondem `404` (`not_found`).
+- **Plano sem bot de vendas** (Grátis): todas as rotas abaixo respondem `403` com `code: "plan_required"`, menos o `GET /sales-bot` (que vem com `allowed: false` e o aviso em `upgrade`) e o `DELETE /sales-bot/token`. Mostre o aviso com o botão "Ver planos" (`GET /plans`).
+- **Permissões, como no site**: consultar, bloquear/desbloquear cliente e encerrar acesso: qualquer administrador da conta. Token, pagamentos, planos, conteúdos, categorias, cupons e anonimizar cliente: só o administrador principal; os outros recebem `403` (`forbidden`). As respostas trazem `can_edit` (ou `can_anonymize`) para o app esconder os botões.
+- **Erros de validação** (`422`) aqui vêm sempre no formato do app, com a lista `errors` (um texto por problema):
+
+  ```json
+  {"detail": {"message": "Código inválido: use de 3 a 32 letras, números, - ou _ (sem espaços). O desconto deve ser de 1% a 90%.",
+              "code": "coupon_invalid", "errors": ["Código inválido: ...", "O desconto deve ser de 1% a 90%."]}}
+  ```
+
+  Corpo com tipo errado ou campo obrigatório faltando: `code: "invalid_request"` (ex.: `"errors": ["Campo code inválido."]`).
+- Dinheiro é texto (`"14.30"`). Nos campos de preço o app pode mandar `"14.30"`, `"14,30"` ou número.
+- Situações vêm com `status`, `status_label` (texto pronto) e `status_tone` (`ok`, `warn`, `muted`, `danger`, para a cor).
+- Listas paginadas (pedidos, transações, assinaturas, clientes) usam 50 por página, como no site: `?page=2`. A resposta traz `page`, `pages`, `total`, `per_page` e `items`.
+- Nada é apagado (o site também não apaga): planos, conteúdos, categorias e cupons são ativados/desativados com `toggle`, para preservar o histórico de vendas. O site não envia imagens nem arquivos nesses cadastros: arquivos, fotos e vídeos são o `file_id` do Telegram, digitado em `content_value`.
+- Toda alteração entra no histórico (auditoria) com `via: "app"`.
+
+### Bot de vendas
+
+#### `GET /sales-bot`
+
+A página de configuração. Segredos chegam sempre mascarados.
+
+```json
+{"allowed": true, "can_edit": true, "plan": {"key": "pro", "name": "Pro"}, "upgrade": null, "online": false,
+ "bot": {"connected": true, "username": "LojaMariaVendasBot", "link": "https://t.me/LojaMariaVendasBot",
+         "token_masked": "9876…hijk", "from_env": false, "can_remove": true,
+         "status": "starting", "status_hint": "ligando… (até 1 minuto)"},
+ "payments": {"provider": "mercadopago", "provider_name": "Mercado Pago", "method": "pix", "connected": true,
+              "access_token_masked": "APP_USR-…7890", "test_mode": false, "from_env": false,
+              "webhook_ready": false, "webhook_secret_masked": null,
+              "webhook_url": "https://exemplo.com.br/webhooks/mercadopago/2"},
+ "support": "@maria",
+ "tiles": [{"key": "bot", "label": "Bot do Telegram", "value": "@LojaMariaVendasBot", "hint": "ligando… (até 1 minuto)", "tone": "amber"},
+           {"key": "payments", "label": "Mercado Pago", "value": "conectado", "hint": "o PIX cai na sua conta", "tone": "green"},
+           {"key": "webhook", "label": "Aviso de pagamento", "value": "falta a assinatura", "hint": "sem ele a liberação atrasa até 2 min", "tone": "amber"}],
+ "catalog": {"plans_active": 1, "products_active": 1, "coupons_active": 1}}
+```
+
+- `bot.status`: `online` (no ar), `starting` (token salvo, ligando em até 1 minuto) ou `missing` (sem token).
+- `upgrade` (só quando `allowed` é `false`): `{"title": "Disponível no plano Pro", "message": "..."}`.
+- `webhook_url`: endereço que o cliente cola em **Mercado Pago → Webhooks** (marcando **Pagamentos**). Vem `null` se o servidor não tem `PUBLIC_BASE_URL` com https.
+- `from_env`: o valor vem do `.env` do servidor (só a conta principal). `can_remove` é `false` nesse caso.
+- `tiles`: os três quadros do topo da página, com o texto pronto. `tone`: `green`, `amber`, `coral` ou `indigo`.
+
+#### `POST /sales-bot/token`
+
+Corpo: `{"token": "123456789:ABC..."}` (até 100 caracteres). O servidor confere o token no Telegram. Resposta `200`: `{"message": "Bot @X conectado. Ele entra no ar em até 1 minuto.", "sales_bot": {...igual ao GET...}}`.
+
+| Erro | `code` | Quando |
+|---|---|---|
+| 422 | `token_invalid` | Formato errado, ou o Telegram recusou o token |
+| 409 | `token_in_use` | O bot já é um bot de ofertas, ou é o bot de vendas de outra conta |
+
+#### `DELETE /sales-bot/token`
+
+Desconecta o bot. Resposta `200`: `{"message": "...", "sales_bot": {...}}`.
+
+#### `PUT /sales-bot/payments`
+
+```json
+{"mp_access_token": "APP_USR-...", "mp_webhook_secret": "assinatura secreta", "support": "@seuusuario"}
+```
+
+- Token e assinatura vazios (ou ausentes) **mantêm** o valor atual, como no site. `support` (até 120) é salvo quando é enviado, mesmo vazio.
+- Erro `422` (`payments_invalid`): o Access Token precisa começar com `APP_USR-` (produção) ou `TEST-` (teste).
+- Resposta `200`: `{"message": "Dados de pagamento salvos.", "sales_bot": {...}}`.
+
+### Conteúdos (o que o cliente recebe): `/products`
+
+- `GET /products` → `{"can_edit": true, "items": [produto...]}`. A lista vem ordenada como no site (por categoria, posição e id); agrupe por `category.name` ("Sem categoria" quando `null`).
+- `GET /products/form` → opções do formulário:
+  `content_types` (`value`, `label`, `description`, `placeholder`, `icon`), `categories` (`id`, `name`, `is_active`), `defaults` e `limits` (tamanho máximo dos campos).
+- `GET /products/{id}` → `{"can_edit": true, "product": {...}}`.
+- `POST /products` (`201`) e `PUT /products/{id}` → `{"product": {...}}`. No `PUT`, só os campos enviados mudam.
+- `POST /products/{id}/toggle` → `{"id": 1, "is_active": false}`.
+
+Corpo:
+
+```json
+{"name": "Grupo VIP", "description": "Novidades toda semana", "category_id": 1, "content_type": "telegram_chat",
+ "content_value": "-1001234567890", "sort_order": 0, "is_active": true, "slug": ""}
+```
+
+Produto:
+
+```json
+{"id": 1, "name": "Grupo", "slug": "grupo", "description": null, "category": {"id": 1, "name": "VIP"},
+ "content_type": "telegram_chat", "content_type_label": "Grupo/canal do Telegram", "sort_order": 0, "is_active": true,
+ "plans": [{"id": 1, "name": "Mensal", "is_active": true}],
+ "created_at": "2026-12-01T18:49:04.457196+00:00", "updated_at": "2026-12-01T18:49:04.457196+00:00",
+ "content_value": "-1001234567890"}
+```
+
+- `content_value` (o conteúdo privado) só vem para o administrador principal, como no site. Os outros não recebem o campo.
+- `plans` vazio: o conteúdo não está em nenhum plano (o site mostra "não está em nenhum plano").
+- `content_type`: `telegram_chat`, `link`, `file`, `photo`, `video` ou `text`.
+
+Validações (`422`, `product_invalid`): nome obrigatório; slug inválido ou repetido ("Já existe um conteúdo com este slug."); tipo inválido; categoria que não existe na conta; conteúdo vazio; grupo/canal precisa ser o ID numérico (`-100...`); link precisa começar com `https://`; posição inválida.
+
+### Planos do bot (o que o cliente compra): `/sales-plans`
+
+`/plans` é o plano da plataforma (assinatura do cliente). Os planos vendidos pelo bot ficam em `/sales-plans`.
+
+- `GET /sales-plans` → `{"can_edit", "items": [plano...], "note": "Planos não são apagados..."}`.
+- `GET /sales-plans/form` → `access_types` (`value`, `label`, `description`), `products` (`id`, `name`, `is_active`, `category`), `defaults`, `limits`.
+- `GET /sales-plans/{id}` → `{"can_edit", "plan": {...}}`.
+- `POST /sales-plans` (`201`) e `PUT /sales-plans/{id}` → `{"plan": {...}}`. No `PUT`, só os campos enviados mudam; `product_ids` enviado substitui a lista inteira.
+- `POST /sales-plans/{id}/toggle` → `{"id", "is_active"}` (Ocultar/Mostrar no bot).
+
+Corpo:
+
+```json
+{"name": "Assinatura Mensal", "description": "30 dias de acesso", "price": "14.30", "access_type": "subscription",
+ "duration_days": 30, "sort_order": 0, "is_active": true, "product_ids": [1, 2], "slug": ""}
+```
+
+Plano:
+
+```json
+{"id": 1, "name": "Mensal", "slug": "mensal", "description": null, "price": "15.00", "currency": "BRL",
+ "access_type": "subscription", "access_type_label": "Assinatura", "duration_days": 30, "duration_label": "1 mês",
+ "sort_order": 0, "is_active": true, "sold": 1, "products": [{"id": 1, "name": "Grupo", "is_active": true}],
+ "created_at": "...", "updated_at": "..."}
+```
+
+- `access_type`: `one_time` (pack, pagamento único; `duration_days` vazio = vitalício) ou `subscription` (precisa de `duration_days`).
+- `sold`: pedidos pagos do plano.
+
+Validações (`422`, `plan_invalid`): nome obrigatório; slug inválido ou repetido; preço maior que zero e menor que 100.000; assinatura sem duração; duração ou posição inválidas; tipo de acesso inválido. IDs de conteúdos de outra conta são ignorados.
+
+### Categorias: `/categories`
+
+- `GET /categories` → `{"can_edit", "items": [{"id", "name", "slug", "description", "sort_order", "is_active", "products_count"}]}`.
+- `GET /categories/{id}` → `{"can_edit", "category": {...}}`.
+- `POST /categories` (`201`) e `PUT /categories/{id}` → `{"category": {...}}`. Corpo: `{"name": "Área VIP", "description": "", "sort_order": 0}`. No `PUT`, só os campos enviados mudam.
+- `POST /categories/{id}/toggle` → `{"id", "is_active"}` (Ocultar/Mostrar).
+- Erros (`422`, `category_invalid`): nome vazio, posição inválida, "Já existe uma categoria com esse nome.".
+
+### Cupons: `/coupons`
+
+- `GET /coupons` → `{"can_edit", "items": [cupom...], "bot_username": "LojaMariaVendasBot", "link_template": "https://t.me/LojaMariaVendasBot?start=tiktok__CODIGO"}`.
+- `GET /coupons/form` → `plans` (`id`, `name`, `price`, `is_active`), `rules` (`code_pattern`, `percent_min`, `percent_max`, `max_uses_max`), `defaults`.
+- `GET /coupons/{id}` → `{"can_edit", "coupon": {...}}`.
+- `POST /coupons` (`201`) → `{"message": "Cupom PROMO10 criado: 10% de desconto.", "coupon": {...}}`.
+- `POST /coupons/{id}/toggle` → `{"id", "is_active", "message"}`.
+
+Como no site, um cupom não é editado: desative e crie outro.
+
+Corpo:
+
+```json
+{"code": "PROMO10", "percent_off": 10, "plan_id": null, "max_uses": null, "valid_until": "2026-12-31"}
+```
+
+`plan_id` `null` = todos os planos; `max_uses` `null` = ilimitado; `valid_until` (`AAAA-MM-DD`) vale até 23:59 desse dia (horário de Brasília), `null` = sem prazo. O código é gravado em maiúsculas.
+
+Cupom:
+
+```json
+{"id": 1, "code": "PROMO10", "percent_off": 10, "plan": null, "max_uses": null, "uses": 1, "revenue": "13.50",
+ "valid_until": null, "valid_until_day": null, "is_active": true, "created_at": "...",
+ "link": "https://t.me/LojaMariaVendasBot?start=tiktok__PROMO10"}
+```
+
+`uses` e `revenue` contam só pedidos pagos. `link` é o link com o cupom já aplicado (`null` sem bot conectado).
+
+Erros (`422`, `coupon_invalid`, todos juntos em `errors`): código inválido, desconto fora de 1–90%, plano inválido, data inválida, "Já existe um cupom X.".
+
+### Pedidos: `/orders`
+
+- `GET /orders?status=paid&page=1`: `status` vazio = todos. Valores: `pending`, `paid`, `expired`, `cancelled`, `refunded`, `failed`. A resposta traz `statuses` (`value`, `label`) para montar os filtros.
+- `GET /orders/{id}`: o pedido com `payments` e `subscription`.
+
+O site não tem ações sobre pedidos (marcar entregue, reenviar ou estornar). A entrega é automática e o estorno é feito no Mercado Pago, que avisa o servidor. Para tirar o acesso de alguém, use `POST /subscriptions/{id}/revoke`.
+
+Pedido (`GET /orders/{id}`):
+
+```json
+{"order": {"id": 1, "public_id": "e0757186-a6ac-4628-9746-54d35b140e44", "code": "e0757186",
+  "plan": {"id": 1, "name": "Mensal"}, "amount": "13.50", "currency": "BRL",
+  "status": "paid", "status_label": "Pago", "status_tone": "ok",
+  "coupon": {"id": 1, "code": "PROMO10", "percent_off": 10},
+  "created_at": "2026-12-01T18:49:04.491780+00:00", "expires_at": "2026-12-01T19:19:04.486500+00:00",
+  "paid_at": "2026-12-01T18:49:04.587887+00:00", "delivered_at": null,
+  "delivery": "waiting", "delivery_attempts": 0, "delivery_error": null,
+  "user": {"id": 1, "telegram_id": 555000111, "display_name": "Ana (@cliente)"},
+  "payments": [{"id": 1, "order_id": 1, "provider": "mercadopago", "provider_payment_id": "1000", "method": "pix",
+                "amount": "13.50", "currency": "BRL", "status": "approved", "status_label": "Aprovado", "status_tone": "ok",
+                "status_detail": null, "validation_error": null, "created_at": "...", "approved_at": "...", "expires_at": "..."}],
+  "subscription": {"id": 1, "plan": {"id": 1, "name": "Mensal"}, "order_id": 1, "status": "active", "status_label": "Ativo",
+                   "status_tone": "ok", "starts_at": "...", "expires_at": "2026-12-31T18:49:04.592561+00:00", "lifetime": false,
+                   "revoked_at": null, "revoke_reason": null, "access_removed_at": null, "can_revoke": true}}}
+```
+
+`delivery`: `delivered` (entregue em `delivered_at`), `waiting` (pago, aguardando a entrega; mostre `delivery_attempts` e `delivery_error`) ou `null` (não pago). Na lista, cada item é igual, mas sem `payments` e `subscription`.
+
+### Transações (pagamentos): `/payments`
+
+- `GET /payments?status=approved&page=1`: `status` vazio = todos. Valores: `pending`, `approved`, `rejected`, `cancelled`, `refunded`, `charged_back`. A resposta também traz `statuses`.
+- Cada item traz os campos do pagamento do exemplo acima, mais `user` e `plan`.
+- `GET /payments/{id}` → `{"payment": {..., "pix_qr_code": "00020126...", "pix_ticket_url": null}}`.
+
+### Assinaturas (acessos): `/subscriptions`
+
+- `GET /subscriptions?status=active&page=1`: `active` (padrão), `expired`, `revoked` ou `all`. A resposta traz `statuses` (`value`, `label`). Cada item é igual ao `subscription` do pedido, mais `user`. `lifetime: true` = vitalício.
+- `POST /subscriptions/{id}/revoke`: encerra o acesso (o bot remove a pessoa dos grupos/canais). Corpo opcional: `{"reason": "texto"}` (até 200). Resposta: `{"message", "subscription"}`. Se já estava encerrado, volta `409` (`already_revoked`). Peça confirmação antes.
+
+### Clientes (quem iniciou o bot): `/customers`
+
+- `GET /customers?q=ana&active=true&page=1`: `q` busca por nome, @username ou Telegram ID (até 100). `active=true` mostra só quem usou o bot nos últimos 7 dias. A resposta traz `q`, `active`, `active_7d` (o número do botão "Usaram o bot nos últimos 7 dias"), `can_anonymize`, a paginação e `items`.
+- Cliente: `{"id", "telegram_id", "username", "first_name", "last_name", "display_name", "language_code", "source", "is_blocked", "created_at", "last_seen_at"}`.
+- `GET /customers/{id}` → `{"customer", "can_anonymize", "subscriptions": [...], "orders": [pedido com payments...], "history": [{"created_at", "action", "details"}]}` (as últimas 100 ações).
+- `POST /customers/{id}/block` com `{"blocked": true}` ou `{"blocked": false}` → `{"message", "customer"}`.
+- `POST /customers/{id}/anonymize` (LGPD, só o administrador principal): apaga nome, @usuário, idioma e histórico. Pedidos e pagamentos ficam. Não dá para desfazer: peça confirmação. Resposta: `{"message", "customer"}`.
+
+### Funil por origem: `GET /sales-funnel?period=30`
+
+`period`: `7`, `30` (padrão), `90` ou `all`.
+
+```json
+{"period": "30", "periods": [{"value": "7", "label": "7 dias"}, {"value": "30", "label": "30 dias"}, {"value": "90", "label": "90 dias"}, {"value": "all", "label": "Tudo"}],
+ "rows": [{"source": "tiktok", "users": 1, "checkout_users": 1, "checkout_rate": "100.0", "buyers": 1, "conversion": "100.0",
+           "orders_paid": 1, "revenue": "13.50", "ticket": "13.50"}],
+ "total": {"source": "Total", "...": "..."}, "bot_username": "LojaMariaVendasBot",
+ "link_examples": [{"label": "Bio do TikTok", "link": "https://t.me/LojaMariaVendasBot?start=tiktok-bio"}]}
+```
+
+Colunas: Abriram o bot (`users`), Geraram PIX (`checkout_users`, `checkout_rate` %), Compraram (`buyers`), Conversão (`conversion` %), Pedidos pagos, Faturamento (`revenue`), Ticket médio (`ticket`). Porcentagens vêm como texto com 1 casa.
+
 ## Para testar
 
 No servidor de desenvolvimento (`APP_ENV` diferente de `production`), a documentação interativa fica em `/docs`. Em produção, ela fica desligada.
