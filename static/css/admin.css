@@ -57,33 +57,33 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #050b24;
-  --surface: #0a1236;
-  --surface-2: #0f1a47;
-  --surface-3: #15225a;
-  --border: #1b2a66;
-  --border-strong: #2a3b80;
-  --text: #eef2ff;
-  --text-2: #b8c3f0;
-  --muted: #8a98d0;
-  --placeholder: #6672a8;
-  --primary: #7ea0ff;
-  --primary-hover: #a3bcff;
-  --primary-soft: rgba(126, 160, 255, .14);
-  --primary-line: rgba(126, 160, 255, .4);
+  --bg: #0131cd;
+  --surface: #1a46d2;
+  --surface-2: #2249d3;
+  --surface-3: #2a52d5;
+  --border: #4a6fdd;
+  --border-strong: #6d8ae3;
+  --text: #ffffff;
+  --text-2: #eaeeff;
+  --muted: #d6dfff;
+  --placeholder: #a9b9f2;
+  --primary: #b9fc01;
+  --primary-hover: #cbfe3d;
+  --primary-soft: rgba(185, 252, 1, .14);
+  --primary-line: rgba(185, 252, 1, .45);
   --on-primary: #000b33;
-  --ok: #22c55e;   --ok-soft: rgba(34, 197, 94, .12);   --ok-line: rgba(34, 197, 94, .35);  --ok-text: #4ade80;
-  --warn: #f59e0b; --warn-soft: rgba(245, 158, 11, .12); --warn-line: rgba(245, 158, 11, .35); --warn-text: #fbbf24;
-  --danger: #ef4444; --danger-soft: rgba(239, 68, 68, .12); --danger-line: rgba(239, 68, 68, .35); --danger-text: #f87171;
-  --info: #38bdf8; --info-soft: rgba(56, 189, 248, .12);
-  --info-text: #9db8ff;
-  --money: #4ade80;
-  --hover-row: rgba(126, 160, 255, .05);
-  --topbar-bg: rgba(5, 11, 36, .85);
-  --popover-bg: #000000; --popover-text: #eef2ff;
-  --series-1: #6f95ff; --series-2: #ff6ec4; --series-3: #b9fc01; --series-4: #6fd0ff;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
-  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .35);
+  --ok: #4ade80;   --ok-soft: rgba(74, 222, 128, .18);   --ok-line: rgba(74, 222, 128, .45);  --ok-text: #9af5ba;
+  --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, .18); --warn-line: rgba(251, 191, 36, .45); --warn-text: #ffe08a;
+  --danger: #ff8a8a; --danger-soft: rgba(255, 138, 138, .2); --danger-line: rgba(255, 138, 138, .5); --danger-text: #ffd6d6;
+  --info: #7fd6ff; --info-soft: rgba(127, 214, 255, .16);
+  --info-text: #d4ff6b;
+  --money: #9af5ba;
+  --hover-row: rgba(255, 255, 255, .06);
+  --topbar-bg: rgba(1, 49, 205, .9);
+  --popover-bg: #000b33; --popover-text: #ffffff;
+  --series-1: #b9fc01; --series-2: #ff7ad0; --series-3: #ffffff; --series-4: #7fd6ff;
+  --shadow-sm: 0 1px 2px rgba(0, 11, 51, .3);
+  --shadow: 0 1px 2px rgba(0, 11, 51, .3), 0 10px 28px rgba(0, 11, 51, .35);
 }
 
 * { box-sizing: border-box; }
@@ -212,10 +212,10 @@ small, .hint, .subtitle { color: var(--muted); }
 }
 .module-pill .icon { width: 13px; height: 13px; }
 
-/* Barra lateral: azul-noite nos DOIS temas. Redefine as variáveis só aqui dentro; o resto do CSS não muda. */
+/* Barra lateral: azul vivo do site (e azul-escuro no tema escuro), com a grade quadriculada. Redefine as variáveis só aqui dentro; o resto do CSS não muda. */
 .sidebar {
-  --surface: #000b33; --surface-2: rgba(255, 255, 255, .08); --surface-3: rgba(255, 255, 255, .14);
-  --text: #ffffff; --text-2: #d3dbff; --muted: #9fadd9; --placeholder: #7a88c0;
+  --surface: #0131cd; --surface-2: rgba(255, 255, 255, .12); --surface-3: rgba(255, 255, 255, .2);
+  --text: #ffffff; --text-2: #eaeeff; --muted: #d6dfff; --placeholder: #a9b9f2;
   --border: rgba(255, 255, 255, .10); --border-strong: rgba(255, 255, 255, .20);
   --primary: #b9fc01; --primary-hover: #cbfe3d; --primary-soft: rgba(185, 252, 1, .14); --primary-line: rgba(185, 252, 1, .4);
   border-right: 0;
@@ -1648,3 +1648,40 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 .tile-ic .icon-brand, .mini-ic .icon-brand, .kpi-icon .icon-brand, .card-icon .icon-brand { width: 24px; height: 24px; }
 /* dentro de botões e links o logo acompanha a cor do texto (um tom só) */
 .btn .icon-brand, .nav-link .icon-brand, .toc a .icon-brand { color: currentColor; }
+
+
+/* ---------- Mesma cara do site de vendas: azul vivo, grade quadriculada, limão de destaque ---------- */
+.sidebar, :root[data-theme="dark"] body {
+  --sidebar-grid: linear-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .07) 1px, transparent 1px);
+}
+.sidebar { background-image: var(--sidebar-grid); background-size: 44px 44px; }
+:root[data-theme="dark"] .sidebar { --surface: #00165e; }
+:root[data-theme="dark"] body { background-image: var(--sidebar-grid); background-size: 44px 44px; background-attachment: fixed; }
+/* cartões coloridos do início: no azul vivo, os de tom azul viram azul-escuro para não sumir no fundo */
+:root[data-theme="dark"] { --tone-violet: linear-gradient(135deg, #00165e, #000b33); --tone-indigo: linear-gradient(135deg, #0a2a9a, #00165e); }
+:root[data-theme="dark"] .card, :root[data-theme="dark"] .kpi, :root[data-theme="dark"] .table-wrap, :root[data-theme="dark"] .central-card { box-shadow: var(--shadow-sm); }
+
+/* Logo na barra lateral azul: quadrado limão com a etiqueta azul (o azul sobre azul sumia) */
+.sidebar .brand-mark { background: #b9fc01; color: #0131cd; }
+
+/* Entrada (login, cadastro...): lado esquerdo no azul vivo com a grade, igual ao topo do site de vendas */
+.auth-aside {
+  --surface: #00165e; --surface-2: rgba(255, 255, 255, .12); --border: rgba(255, 255, 255, .22); --border-strong: rgba(255, 255, 255, .35);
+  --text: #ffffff; --text-2: #eaeeff; --muted: #d6dfff;
+  border-right: 0; color: var(--text);
+  background: radial-gradient(640px 420px at 12% 0%, rgba(185, 252, 1, .16), transparent 62%),
+              linear-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(255, 255, 255, .07) 1px, transparent 1px), #0131cd !important;
+  background-size: auto, 44px 44px, 44px 44px !important;
+}
+.auth-aside::before { display: none; }
+.auth-aside .brand-mark { background: #b9fc01; color: #0131cd; box-shadow: 0 8px 24px rgba(0, 11, 51, .35); }
+.auth-pitch h2 em { background: linear-gradient(90deg, #b9fc01, #ffffff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.auth-stores i { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .3); color: #fff; }
+
+/* Tema escuro: os ícones do fluxo ficam brancos (as cores de antes sumiam no azul vivo); Telegram e WhatsApp mantêm a marca */
+:root[data-theme="dark"] .fnode-box > .icon:not(.icon-brand) { color: #ffffff; }
+
+/* Menu lateral no azul vivo: as cores dos módulos (vendas = verde, promoções = âmbar) ficam mais claras para manter o contraste */
+.sidebar .mod-sales { --mod: #7dffb0; --mod-soft: rgba(125, 255, 176, .16); --mod-line: rgba(125, 255, 176, .4); }
+.sidebar .mod-offers { --mod: #ffd25a; --mod-soft: rgba(255, 210, 90, .16); --mod-line: rgba(255, 210, 90, .4); }
