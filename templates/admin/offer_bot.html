@@ -106,7 +106,7 @@
   </section>
 
   <section class="card">
-    <div class="card-header"><div class="card-icon">{{ icon('send') }}</div>
+    <div class="card-header"><div class="card-icon">{{ icon('telegram') }}</div>
       <div><h2>Canais e grupos do Telegram</h2>
         <p>Adicione o bot como <b>administrador</b> do canal/grupo (com permissão de publicar). Ele aparece abaixo para adicionar com 1 clique. <a href="/admin/ajuda#canal">Como fazer</a></p></div></div>
     {% if tg_targets %}
@@ -158,7 +158,7 @@
   {%- set plan = limits.plan -%}
   {% if wa_error %}<div class="alert alert-error">{{ icon('alert') }}<span>{{ wa_error }}</span></div>{% endif %}
   <section class="card">
-    <div class="card-header"><div class="card-icon">{{ icon('phone') }}</div>
+    <div class="card-header"><div class="card-icon">{{ icon('whatsapp') }}</div>
       <div><h2>1. Número deste bot</h2>
         {% if connected %}<p>Conectado{% if wa_number %} ao número <b>+{{ wa_number }}</b>{% endif %}. Cada bot usa o <b>próprio chip</b>.</p>
         {% else %}<p>Use um chip só para este bot — se um número for bloqueado, os outros bots continuam.</p>{% endif %}</div></div>
@@ -224,7 +224,7 @@
       </form>
       <form method="post" action="{{ base }}/whatsapp/test" class="row-form">{{ csrf() }}
         <select name="group_id" aria-label="Grupo para teste">{% for g in wa.groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}</select>
-        <button class="btn btn-secondary" data-loading="Enviando...">{{ icon('send') }}Mensagem de teste</button>
+        <button class="btn btn-secondary" data-loading="Enviando...">{{ icon('telegram') }}Mensagem de teste</button>
       </form>
     </div>
     <details class="advanced">

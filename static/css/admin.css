@@ -1637,3 +1637,14 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 .nav-link.active small, .nav-link.active .nav-bot-text small { color: var(--on-cta); opacity: .72; }
 .nav-link.active .bot-avatar { color: var(--on-cta); background: rgba(0, 11, 51, .12); border-color: rgba(0, 11, 51, .28); }
 .nav-link.active .bot-avatar i { border-color: var(--cta); }
+
+/* ---------- Logos das marcas (Telegram, WhatsApp...) ---------- */
+.brand-telegram { color: #27a7e7; } .brand-whatsapp { color: #25d366; }
+.brand-shopee { color: #ee4d2d; } .brand-amazon { color: #ff9900; } .brand-tiktok { color: #111111; }
+/* onde o ícone fica num quadradinho: fundo branco, como ícone de aplicativo, para a cor da marca aparecer em qualquer tema */
+.tile-ic:has(.icon-brand), .mini-ic:has(.icon-brand), .card-icon:has(.icon-brand), .kpi-icon:has(.icon-brand) {
+  background: #fff; border: 1px solid var(--border-strong); box-shadow: 0 2px 8px rgba(0, 22, 94, .14);
+}
+.tile-ic .icon-brand, .mini-ic .icon-brand, .kpi-icon .icon-brand, .card-icon .icon-brand { width: 24px; height: 24px; }
+/* dentro de botões e links o logo acompanha a cor do texto (um tom só) */
+.btn .icon-brand, .nav-link .icon-brand, .toc a .icon-brand { color: currentColor; }

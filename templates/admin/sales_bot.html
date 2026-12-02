@@ -16,7 +16,7 @@
 {% else %}
 
 <div class="tiles tiles-3">
-  <div class="tile {{ 'tone-green' if online else ('tone-amber' if cfg.bot_ready else 'tone-indigo') }}"><span class="tile-ic">{{ icon('send') }}</span>
+  <div class="tile {{ 'tone-green' if online else ('tone-amber' if cfg.bot_ready else 'tone-indigo') }}"><span class="tile-ic">{{ icon('telegram') }}</span>
     <span class="tile-label">Bot do Telegram</span><b>{{ '@' ~ cfg.bot_username if cfg.bot_username else 'não conectado' }}</b>
     <small>{% if online %}no ar e respondendo{% elif cfg.bot_ready %}ligando… (até 1 minuto){% else %}cadastre o token abaixo{% endif %}</small></div>
   <div class="tile {{ 'tone-green' if cfg.payments_ready else 'tone-coral' }}"><span class="tile-ic">{{ icon('dollar') }}</span>
@@ -29,7 +29,7 @@
 
 <div class="grid-2-cards">
 <section class="card">
-  <div class="card-header"><div class="card-icon">{{ icon('send') }}</div>
+  <div class="card-header"><div class="card-icon">{{ icon('telegram') }}</div>
     <div><h2>1. Bot do Telegram</h2>
       <p>No Telegram, abra o <b>@BotFather</b>, mande <code>/newbot</code>, escolha o nome e copie o token. Use um bot
         só para vendas (diferente dos bots de ofertas). <a href="/admin/ajuda#vendas">Passo a passo</a></p></div></div>

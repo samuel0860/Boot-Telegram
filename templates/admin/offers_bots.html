@@ -19,7 +19,7 @@
 <div class="tiles tiles-3">
   <div class="tile tone-violet"><span class="tile-ic">{{ icon('zap') }}</span>
     <span class="tile-label">Bots ligados</span><b>{{ totals.active }} de {{ cards|length }}</b><small>{{ totals.groups }} {{ 'canal ou grupo' if totals.groups == 1 else 'canais e grupos' }} no total</small></div>
-  <div class="tile tone-indigo"><span class="tile-ic">{{ icon('send') }}</span>
+  <div class="tile tone-indigo"><span class="tile-ic">{{ icon('telegram') }}</span>
     <span class="tile-label">Publicadas nas últimas 24h</span><b>{{ totals.posted_24h }}</b><small>Telegram · {{ totals.wa_24h }} no WhatsApp · {{ totals.queued }} na fila</small></div>
   <div class="tile {{ 'tone-coral' if totals.attention else 'tone-green' }}"><span class="tile-ic">{{ icon('alert' if totals.attention else 'check') }}</span>
     <span class="tile-label">Precisam de atenção</span><b>{{ totals.attention }}</b><small>{{ 'veja os avisos nos cartões abaixo' if totals.attention else 'tudo certo por aqui' }}</small></div>

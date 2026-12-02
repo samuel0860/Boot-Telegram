@@ -21,9 +21,9 @@
 </form>
 
 <div class="kpis kpis-4">
-  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Publicadas no Telegram</span><span class="kpi-icon info">{{ icon('send') }}</span></div>
+  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Publicadas no Telegram</span><span class="kpi-icon info">{{ icon('telegram') }}</span></div>
     <span class="kpi-value">{{ s.total }}</span><span class="kpi-sub">últimos {{ s.days }} dias</span></div>
-  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Enviadas no WhatsApp</span><span class="kpi-icon ok">{{ icon('phone') }}</span></div>
+  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Enviadas no WhatsApp</span><span class="kpi-icon ok">{{ icon('whatsapp') }}</span></div>
     <span class="kpi-value">{{ s.wa_total }}</span><span class="kpi-sub">últimos {{ s.days }} dias</span></div>
   <div class="kpi"><div class="kpi-top"><span class="kpi-label">Desconto médio</span><span class="kpi-icon warn">{{ icon('percent') }}</span></div>
     <span class="kpi-value">{{ s.avg_discount ~ '%' if s.avg_discount is not none else '—' }}</span><span class="kpi-sub">das ofertas publicadas</span></div>

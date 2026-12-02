@@ -65,9 +65,9 @@
             <button class="btn btn-sm btn-secondary" name="target" value="telegram">Só Telegram</button>
             <button class="btn btn-sm btn-secondary" name="target" value="whatsapp">Só WhatsApp</button>
           {% elif has_tg %}
-            <button class="btn btn-sm" name="target" value="telegram">{{ icon('send') }}{{ 'Publicar de novo' if p.status.value == 'posted' else 'Publicar no Telegram' }}</button>
+            <button class="btn btn-sm" name="target" value="telegram">{{ icon('telegram') }}{{ 'Publicar de novo' if p.status.value == 'posted' else 'Publicar no Telegram' }}</button>
           {% elif wa_ready %}
-            <button class="btn btn-sm" name="target" value="whatsapp">{{ icon('phone') }}Enviar no WhatsApp</button>
+            <button class="btn btn-sm" name="target" value="whatsapp">{{ icon('whatsapp') }}Enviar no WhatsApp</button>
           {% endif %}
           {% if p.status.value in ('new', 'queued') %}
             <button class="btn btn-sm btn-ghost-danger" formaction="{{ base }}/discard" title="Tira da lista; dá para restaurar depois">{{ icon('trash') }}Descartar</button>
@@ -128,9 +128,9 @@
         <button class="btn btn-sm btn-secondary" name="target" value="telegram">Só Telegram</button>
         <button class="btn btn-sm btn-secondary" name="target" value="whatsapp">Só WhatsApp</button>
       {% elif has_tg %}
-        <button class="btn btn-sm" name="target" value="telegram">{{ icon('send') }}Publicar no Telegram</button>
+        <button class="btn btn-sm" name="target" value="telegram">{{ icon('telegram') }}Publicar no Telegram</button>
       {% elif wa_ready %}
-        <button class="btn btn-sm" name="target" value="whatsapp">{{ icon('phone') }}Enviar no WhatsApp</button>
+        <button class="btn btn-sm" name="target" value="whatsapp">{{ icon('whatsapp') }}Enviar no WhatsApp</button>
       {% endif %}
       <button class="btn btn-sm btn-secondary" name="target" value="prepare">{{ icon('eye') }}Só importar (ver prévia antes)</button>
     </div>

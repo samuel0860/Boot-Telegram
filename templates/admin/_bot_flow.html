@@ -1,7 +1,7 @@
 {#- Aba "Fluxo" do bot: as etapas como blocos ligados (estilo editor de automação). -#}
 {%- macro fnode(n, stores=None) -%}
 <a class="fnode k-{{ n.key }} st-{{ n.status }}" href="{{ n.href }}" aria-label="{{ n.title }}: {{ n.subtitle }}. Configurar">
-  <span class="fnode-box">{{ icon(n.icon) }}
+  <span class="fnode-box">{{ icon(n.key if n.key in ('telegram', 'whatsapp') else n.icon) }}
     <span class="fnode-badge" aria-hidden="true">{% if n.status == 'ok' %}{{ icon('check') }}{% elif n.status == 'warn' %}!{% elif n.status == 'lock' %}{{ icon('lock') }}{% endif %}</span>
     {% if n.key == 'gatilho' %}<span class="fnode-bolt" aria-hidden="true">{{ icon('zap') }}</span>{% endif %}
   </span>
@@ -70,8 +70,8 @@
   {% endif %}
 
   <div class="flow-runs">
-    <div class="mini-card"><span class="mini-ic tone-indigo">{{ icon('send') }}</span><div><b>{{ stats.posted_24h }}</b><small>publicadas no Telegram em 24h</small></div></div>
-    <div class="mini-card"><span class="mini-ic tone-green">{{ icon('phone') }}</span><div><b>{{ stats.wa_24h }}</b><small>enviadas no WhatsApp em 24h</small></div></div>
+    <div class="mini-card"><span class="mini-ic tone-indigo">{{ icon('telegram') }}</span><div><b>{{ stats.posted_24h }}</b><small>publicadas no Telegram em 24h</small></div></div>
+    <div class="mini-card"><span class="mini-ic tone-green">{{ icon('whatsapp') }}</span><div><b>{{ stats.wa_24h }}</b><small>enviadas no WhatsApp em 24h</small></div></div>
     <a class="mini-card" href="/admin/offers?bot={{ bot.id }}&status=queued"><span class="mini-ic tone-amber">{{ icon('clock') }}</span><div><b>{{ stats.queued }}</b><small>na fila para sair</small></div></a>
     <a class="mini-card" href="/admin/offers?bot={{ bot.id }}&status=new"><span class="mini-ic tone-coral">{{ icon('tag') }}</span><div><b>{{ stats.new }}</b><small>aguardando aprovação</small></div></a>
   </div>
