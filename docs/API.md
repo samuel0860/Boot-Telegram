@@ -354,7 +354,8 @@ Mande só os campos que mudaram. Os nomes, limites e opções estão em `GET /bo
 
 ```json
 {"stores": {"shopee": true, "mercadolivre": false}, "mode": "auto", "interval_minutes": 45,
- "max_posts_per_cycle": 3, "spacing_seconds": 120, "no_repeat_days": 7, "active_hours": "08:00-23:00",
+ "max_posts_per_cycle": 3, "spacing_seconds": 120, "no_repeat_days": 7, "repost_min_drop": 10,
+ "diverse": true, "diverse_hours": 72, "active_hours": "08:00-23:00",
  "min_discount": 20, "min_price": "0", "max_price": "250.00", "blocked_words": ["capinha", "usado"],
  "skip_fake": true, "rank_by": "discount", "track_links": false, "ml_require_affiliate": true,
  "categories": ["MLB1051"], "keywords": ["air fryer"], "shopee_keywords": [], "shopee_categories": ["100636"],
@@ -363,6 +364,13 @@ Mande só os campos que mudaram. Os nomes, limites e opções estão em `GET /bo
 ```
 
 - `active_hours` vazio = 24 horas. Listas de palavras-chave: até 10 itens.
+- `diverse` (Produtos diversos): não publica itens iguais ou parecidos (nome com quase as mesmas palavras, de qualquer
+  loja) na mesma busca nem em relação ao que saiu nas últimas `diverse_hours` horas, e alterna entre as origens
+  (palavra-chave, categoria, loja). `repost_min_drop`: passado `no_repeat_days`, o produto só volta se o preço caiu
+  pelo menos esse % desde o último post (0 = volta sempre).
+- O resumo da última busca (`status.last_search.summary`) conta as parecidas puladas e as não repetidas por falta de
+  queda de preço. Se uma busca automática não mandar nada para a fila, a próxima vem em até 15 min (e não no
+  intervalo inteiro).
 - Pelo menos uma loja precisa ficar ligada. Campo desconhecido também dá erro.
 - Erro: `422 invalid_settings` com `errors` por campo. Com erro, nada é salvo.
 

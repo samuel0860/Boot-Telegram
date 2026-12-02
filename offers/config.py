@@ -42,6 +42,9 @@ DEFAULT_CONFIG: dict[str, str] = {
     "categories": "",
     "keywords": "",
     "no_repeat_days": "7",
+    "repost_min_drop": "10",           # depois do prazo, só repete o produto se o preço caiu pelo menos isso (%); 0 = repete sempre
+    "diverse": "1",                    # 1 = não publica produtos iguais ou parecidos (na busca e nas últimas horas)
+    "diverse_hours": "72",             # janela usada para comparar com o que já saiu
     "active_hours": "08:00-23:00",
     "skip_fake": "1",                  # não publica sozinho oferta com desconto suspeito ("De" inflado)
     "rank_by": "discount",             # discount = maior desconto primeiro | score = desconto + comissão + nota + vendas
@@ -138,6 +141,9 @@ class BotConfig:
     categories: list[str] = field(default_factory=list)
     keywords: list[str] = field(default_factory=list)
     no_repeat_days: int = 7
+    repost_min_drop: int = 10
+    diverse: bool = True
+    diverse_hours: int = 72
     active_start: time | None = None
     active_end: time | None = None
     # texto do post
@@ -280,6 +286,9 @@ def parse(raw: dict | None, *, enabled: bool = False, app_id: str = "", secret_k
         categories=[c.upper() for c in split_list(v["categories"]) if re.fullmatch(r"MLB\d+", c.upper())],
         keywords=split_list(v["keywords"])[:10],
         no_repeat_days=_int(v["no_repeat_days"], 7, 0, 365),
+        repost_min_drop=_int(v["repost_min_drop"], 10, 0, 90),
+        diverse=v["diverse"] != "0",
+        diverse_hours=_int(v["diverse_hours"], 72, 1, 720),
         active_start=start,
         active_end=end,
         footer=v["footer"].strip(),

@@ -60,6 +60,12 @@ INT_FIELDS: dict[str, dict[str, Any]] = {
                                 "de uma vez."},
     "no_repeat_days": {"label": "Não repetir produto", "unit": "dias", "min": 0, "max": 365,
                        "help": "Depois de publicar um produto, espera esses dias antes de poder publicá-lo de novo."},
+    "repost_min_drop": {"label": "Repetir só se o preço cair", "unit": "%", "min": 0, "max": 90,
+                        "help": "Passado o prazo de “Não repetir produto”, o produto só volta se o preço estiver pelo "
+                                "menos essa porcentagem abaixo do preço do último post. 0 = volta sempre."},
+    "diverse_hours": {"label": "Comparar com o que saiu nas últimas", "unit": "horas", "min": 1, "max": 720,
+                      "help": "Usado por “Produtos diversos”: não publica nada parecido com o que saiu neste "
+                              "período."},
     "min_discount": {"label": "Desconto mínimo", "unit": "%", "min": 0, "max": 95,
                      "help": "Só entram ofertas com pelo menos esse desconto."},
     "tiktok_min_commission": {"label": "Comissão mínima (TikTok Shop)", "unit": "%", "min": 0, "max": 80,
@@ -87,6 +93,10 @@ PRICE_FIELDS = {
     "max_price": {"label": "Preço máximo", "unit": "R$", "help": "0 = sem limite."},
 }
 BOOL_FIELDS = {
+    "diverse": {"label": "Produtos diversos",
+                "help": "Não publica produtos iguais ou parecidos (mesmo de lojas ou vendedores diferentes): nem na "
+                        "mesma busca, nem parecidos com o que já saiu nas últimas horas. Também alterna entre as "
+                        "palavras-chave, categorias e lojas, em vez de só a de maior desconto."},
     "skip_fake": {"label": "Detector de desconto falso",
                   "help": "Não publica sozinho quando o preço “com desconto” é o mesmo que a loja já cobrava nos "
                           "últimos dias (o “De” foi inflado). A oferta continua na lista com o aviso, e você pode "
@@ -180,6 +190,7 @@ def search_values(cfg: offer_config.BotConfig, values: dict[str, str]) -> dict:
                    "tiktok": cfg.use_tiktok},
         "mode": cfg.mode, "interval_minutes": cfg.interval_minutes, "max_posts_per_cycle": cfg.max_posts_per_cycle,
         "spacing_seconds": cfg.spacing_seconds, "no_repeat_days": cfg.no_repeat_days,
+        "repost_min_drop": cfg.repost_min_drop, "diverse": cfg.diverse, "diverse_hours": cfg.diverse_hours,
         "active_hours": values.get("active_hours", "").strip(),
         "min_discount": cfg.min_discount, "min_price": _money(cfg.min_price), "max_price": _money(cfg.max_price),
         "blocked_words": offer_config.split_list(values.get("blocked_words", "")),

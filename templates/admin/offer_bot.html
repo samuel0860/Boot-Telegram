@@ -278,6 +278,8 @@
         <label>Intervalo entre posts <small>segundos</small> {{ help('Tempo mínimo entre um post e outro no Telegram, para o grupo não ficar lotado de uma vez.') }}<input name="spacing_seconds" value="{{ cfg.spacing_seconds }}" inputmode="numeric"></label>
         <label>Horário ativo <small>vazio = 24h</small> {{ help('Fora desse horário o bot não busca nem publica (ex.: não manda nada de madrugada).') }}<input name="active_hours" value="{{ values.active_hours }}" placeholder="08:00-23:00"></label>
         <label>Não repetir produto <small>dias</small> {{ help('Depois de publicar um produto, espera esses dias antes de poder publicá-lo de novo.') }}<input name="no_repeat_days" value="{{ cfg.no_repeat_days }}" inputmode="numeric"></label>
+        <label>Repetir só se o preço cair <small>% · 0 = sempre</small> {{ help('Passado o prazo de “Não repetir produto”, o produto só volta se o preço estiver pelo menos essa porcentagem abaixo do preço do último post. 0 = volta sempre.') }}<input name="repost_min_drop" value="{{ cfg.repost_min_drop }}" inputmode="numeric"></label>
+        <label>Comparar com as últimas <small>horas</small> {{ help('Usado por “Produtos diversos”: não publica nada parecido com o que saiu neste período.') }}<input name="diverse_hours" value="{{ cfg.diverse_hours }}" inputmode="numeric"></label>
       </div>
     </section>
     <section class="card">
@@ -294,6 +296,8 @@
     </section>
     <section class="card">
       <h2 class="mb-3">Escolha e medição</h2>
+      <label class="check-line"><input type="checkbox" name="diverse" value="1" {{ 'checked' if cfg.diverse }}>
+        <span><b>Produtos diversos</b> — não publica produtos iguais ou parecidos (mesmo de lojas ou vendedores diferentes): nem na mesma busca, nem parecidos com o que já saiu nas últimas horas. Também alterna entre as palavras-chave, categorias e lojas, em vez de só a de maior desconto.</span></label>
       <label>Ordem de publicação {{ help('Desconto: sai primeiro o maior % de desconto (como sempre foi). Pontuação: soma desconto, comissão, nota e vendas — tende a dar mais comissão por post. Teste em 1 bot e compare.') }}
         <select name="rank_by">
           <option value="discount" {{ 'selected' if cfg.rank_by == 'discount' }}>Maior desconto primeiro</option>

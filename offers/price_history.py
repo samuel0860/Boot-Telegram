@@ -59,3 +59,10 @@ def update(session: Session, offer: PromoOffer, now: datetime) -> None:
     """Chamado sempre que a oferta é lida na loja: marca/desmarca e registra o preço."""
     offer.price_note = check(session, offer, now)
     record(session, offer, now)
+
+
+def price_at(session: Session, offer_id: int, when: datetime) -> Decimal | None:
+    """Preço que a oferta tinha naquele momento (o último registro até então); None se não há histórico."""
+    return session.scalar(select(PriceHistory.price).where(PriceHistory.offer_id == offer_id,
+                                                           PriceHistory.seen_at <= when)
+                          .order_by(PriceHistory.seen_at.desc()).limit(1))

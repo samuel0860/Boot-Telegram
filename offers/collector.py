@@ -16,6 +16,7 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 from sqlalchemy import func, select, true
 from sqlalchemy.orm import Session
@@ -25,7 +26,7 @@ from core.audit import log_event, utcnow
 from database import session_scope
 from models import OfferBot, OfferPost, OfferStatus, PromoOffer, TargetChannel, WaStatus
 from offers import bots as bot_service
-from offers import price_history
+from offers import diversity, price_history
 from offers.amazon import AmazonAuthError, AmazonClient, AmazonError
 from offers.config import BotConfig
 from offers.mercadolivre import MercadoLivreClient, MLAuthError, MLError, MLProduct, Product
@@ -37,6 +38,7 @@ logger = logging.getLogger(__name__)
 PLATFORM = "mercadolivre"
 DEFAULT_CATEGORIES = ["MLB1051", "MLB1648", "MLB1000", "MLB5726", "MLB1574", "MLB1276"]
 MAX_LOOKUPS_PER_CYCLE = 60
+EMPTY_RETRY_MINUTES = 15      # busca que não mandou nada para a fila não espera o intervalo inteiro
 
 ClientFactory = Callable[[BotConfig], MercadoLivreClient]
 ShopeeFactory = Callable[[BotConfig], ShopeeClient]
@@ -95,6 +97,8 @@ class CycleResult:
     queued: int = 0
     suspicious: int = 0
     no_affiliate: int = 0
+    similar: int = 0          # deixadas de fora por serem parecidas com outra (produtos diversos)
+    same_price: int = 0       # já publicadas antes e sem queda de preço suficiente para repetir
     errors: list[str] = field(default_factory=list)
     finished_at: str = ""
 
@@ -105,6 +109,10 @@ class CycleResult:
             s += f", {self.suspicious} com desconto suspeito (não publicadas)"
         if self.no_affiliate:
             s += f", {self.no_affiliate} do Mercado Livre aguardando o seu link de afiliado"
+        if self.similar:
+            s += f", {self.similar} parecida(s) com outras (puladas para variar)"
+        if self.same_price:
+            s += f", {self.same_price} já publicada(s) sem queda de preço (não repetidas)"
         if self.errors:
             s += f" — {len(self.errors)} aviso(s): " + "; ".join(self.errors[:3])
         return s
@@ -219,6 +227,29 @@ def post_for(session: Session, offer_id: int, bot_id: int) -> tuple[OfferPost, b
     return post, True
 
 
+def repost_is_worth_it(session: Session, post: OfferPost, offer: PromoOffer, cfg: BotConfig) -> bool:
+    """Passado o prazo, o produto só volta se o preço caiu de verdade desde o último post (cfg.repost_min_drop %).
+
+    Sem histórico de preço não dá para comparar: deixa voltar (como sempre foi).
+    """
+    if cfg.repost_min_drop <= 0:
+        return True
+    before = price_history.price_at(session, offer.id, post.posted_at)
+    if before is None or before <= 0:
+        return True
+    return offer.price <= before * (1 - Decimal(cfg.repost_min_drop) / 100)
+
+
+def recent_titles(session: Session, bot_id: int, now: datetime, cfg: BotConfig) -> list[str]:
+    """Nomes do que este bot já publicou ou deixou na fila nas últimas `diverse_hours` horas."""
+    since = now - timedelta(hours=cfg.diverse_hours)
+    return list(session.scalars(
+        select(PromoOffer.title).join(OfferPost, OfferPost.offer_id == PromoOffer.id)
+        .where(OfferPost.bot_id == bot_id, OfferPost.status.in_((OfferStatus.QUEUED, OfferStatus.POSTED)),
+               func.coalesce(OfferPost.posted_at, OfferPost.queued_at) >= since)
+    ).all())
+
+
 def _save(bot_id: int, products: list[MLProduct], cfg: BotConfig, result: CycleResult, *, allow_queue: bool) -> None:
     from offers import whatsapp
 
@@ -239,11 +270,15 @@ def _save(bot_id: int, products: list[MLProduct], cfg: BotConfig, result: CycleR
                 result.updated += 1
             repost_after = now - timedelta(days=cfg.no_repeat_days)
             if post.status == OfferStatus.POSTED and post.posted_at and post.posted_at < repost_after:
-                post.status = OfferStatus.NEW  # já pode ser repostada
+                if repost_is_worth_it(session, post, offer, cfg):
+                    post.status = OfferStatus.NEW  # já pode ser repostada
+                else:
+                    result.same_price += 1
             elif post.status == OfferStatus.FAILED:
                 post.status = OfferStatus.NEW
             seen_posts.append(post.id)
 
+        session.flush()   # a sessão não grava sozinha: sem isso, o produto liberado para repostar só entraria na fila na busca seguinte
         if allow_queue and cfg.mode == "auto" and seen_posts:
             candidates = session.scalars(
                 select(OfferPost).join(PromoOffer, PromoOffer.id == OfferPost.offer_id)
@@ -260,7 +295,13 @@ def _save(bot_id: int, products: list[MLProduct], cfg: BotConfig, result: CycleR
                 ready.sort(key=lambda p: (offer_score(p.offer), -float(p.offer.price)), reverse=True)
             else:
                 ready.sort(key=lambda p: (p.offer.discount_pct or 0, -float(p.offer.price)), reverse=True)
-            best = ready[:cfg.max_posts_per_cycle]
+            if cfg.diverse:
+                best, result.similar = diversity.pick(
+                    ready, cfg.max_posts_per_cycle, title_of=lambda p: p.offer.title,
+                    group_of=lambda p: p.offer.source or p.offer.platform,
+                    recent_titles=recent_titles(session, bot_id, now, cfg))
+            else:
+                best = ready[:cfg.max_posts_per_cycle]
             bot = session.get(OfferBot, bot_id)
             for post in best:
                 post.status = OfferStatus.QUEUED
@@ -417,7 +458,8 @@ def _run_cycle(bot_id: int, client_factory: ClientFactory, *, shopee_factory: Sh
     result.finished_at = utcnow().isoformat()
     with session_scope() as session:
         bot_service.update_state(session, bot_id, last_run_at=result.finished_at, last_result={
-            "summary": result.summary(), "by": triggered_by, "ok": not result.errors or result.eligible > 0})
+            "summary": result.summary(), "by": triggered_by, "ok": not result.errors or result.eligible > 0,
+            "queued": result.queued})
         log_event(session, "offers_cycle", bot_id=bot_id, collected=result.collected, eligible=result.eligible,
                   new=result.new, queued=result.queued, errors=result.errors[:5] or None, by=triggered_by)
     logger.info("Ciclo de ofertas do bot %s (%s): %s", bot_id, triggered_by, result.summary())
@@ -432,7 +474,13 @@ def is_cycle_due(bot: OfferBot, cfg: BotConfig, now: datetime | None = None) -> 
     if not cfg.active_now(now):
         return False
     last = bot_service.last_run(bot)
-    return last is None or now - last >= timedelta(minutes=cfg.interval_minutes)
+    if last is None:
+        return True
+    wait = cfg.interval_minutes
+    previous = last_result(bot)
+    if previous.get("ok") and previous.get("queued") == 0 and cfg.mode == "auto":
+        wait = min(wait, EMPTY_RETRY_MINUTES)   # a busca não achou nada para postar: tenta de novo mais cedo
+    return now - last >= timedelta(minutes=wait)
 
 
 def last_result(bot: OfferBot) -> dict:
