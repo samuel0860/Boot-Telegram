@@ -1775,3 +1775,7 @@ td.empty, .empty { border-radius: 14px; font-size: 14px; }
 .dash-section-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; }
 .dash-section-ic .icon { width: 20px; height: 20px; }
 .dash-section-ic, .dash-section-ic.tone-amber, .dash-section-ic.tone-indigo { background: #0131cd; color: #b9fc01; }
+/* ícones pequenos do Dashboard: um estilo só (azul-escuro com ícone limão) */
+.mini-ic, .mini-ic.tone-amber, .mini-ic.tone-coral, .mini-ic.tone-green, .mini-ic.tone-indigo, .mini-ic.tone-violet {
+  background: #00165e; color: #b9fc01; box-shadow: 0 0 0 4px rgba(1, 49, 205, .12); border-color: #fff; }
+.mini-ic:has(.icon-brand) { background: #fff; }
