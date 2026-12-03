@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from admin import totp
 from admin.auth import (
     GOOGLE_NOT_LINKED,
+    app_link_blocked,
     authenticate,
     client_ip,
     complete_login,
@@ -20,6 +21,7 @@ from admin.auth import (
     ip_blocked,
     login_session,
     register_failure,
+    twofa_blocked,
     verify_csrf,
 )
 from admin.common import flash, redirect, render
@@ -167,7 +169,7 @@ def login_2fa_submit(request: Request, code: str = Form(..., max_length=12), _cs
     if admin is None:
         return redirect("/admin/login")
     ip = client_ip(request)
-    if ip_blocked(db, ip):
+    if ip_blocked(db, ip) or twofa_blocked(db, admin.id, ip):
         request.session.pop("pending_2fa", None)
         return render(request, "admin/login.html", None, error="Muitas tentativas. Aguarde alguns minutos.")
     admin = db.get(AdminUser, admin.id, with_for_update=True)
@@ -197,6 +199,9 @@ def app_login(request: Request, t: str = "", db: Session = Depends(get_db)):
     novo: o app só gera o link com um acesso que já passou por ele."""
     ip = client_ip(request)
     with tenancy.unscoped():          # quem abre pode já estar logado em outra conta neste navegador
+        if app_link_blocked(db, ip):
+            flash(request, "Muitas tentativas. Aguarde alguns minutos e tente novamente.", "error")
+            return redirect("/admin/login")
         used = web_login.consume(db, t)
         if used is None:
             log_event(db, "app_web_session_failed", ip_address=ip, reason="invalid")

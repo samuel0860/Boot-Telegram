@@ -15,7 +15,15 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from admin import totp
-from admin.auth import apple_admin, authenticate, complete_login, google_admin, ip_blocked, register_failure
+from admin.auth import (
+    apple_admin,
+    authenticate,
+    complete_login,
+    google_admin,
+    ip_blocked,
+    register_failure,
+    twofa_blocked,
+)
 from api.deps import ApiUser, api_superuser, api_user, api_user_any, client_ip, unauthorized
 from config import settings
 from core import (
@@ -33,6 +41,7 @@ from core.audit import log_event, utcnow
 from core.tenancy import ALL_ACCOUNTS
 from database import get_db
 from models import (
+    AccessLog,
     Account,
     AdminUser,
     OfferBot,
@@ -104,7 +113,7 @@ def _check_2fa(db: Session, admin: AdminUser, code: str | None, ip: str | None) 
         return
     if not code:
         raise unauthorized("Digite o código do aplicativo autenticador.", "2fa_required")
-    if ip_blocked(db, ip):
+    if ip_blocked(db, ip) or twofa_blocked(db, admin.id, ip):
         raise err(429, "Muitas tentativas. Aguarde alguns minutos.", "too_many_attempts")
     locked = db.get(AdminUser, admin.id, with_for_update=True, execution_options={ALL_ACCOUNTS: True})
     step = totp.verify(totp.load(locked.totp_secret), code, last_step=locked.totp_last_step)
@@ -388,6 +397,9 @@ def app_config_view(response: Response, db: Session = Depends(get_db)):
     return app_config.public(db)
 
 
+WEB_SESSION_PER_MINUTE = 10
+
+
 class WebSessionIn(BaseModel):
     next: str = Field("/admin/", max_length=2000, description="Caminho do painel (começa com /admin/)")
 
@@ -399,6 +411,11 @@ def web_session(body: WebSessionIn, request: Request, user: ApiUser = Depends(ap
     if not web_login.valid_next(body.next):
         raise err(422, "Endereço do painel inválido. Use um caminho que comece com /admin/.", "invalid_next")
     ip = client_ip(request)
+    recent = db.scalar(select(func.count(AccessLog.id)).where(
+        AccessLog.action == "app_web_session_issued", AccessLog.admin_user_id == user.admin_id,
+        AccessLog.created_at > utcnow() - timedelta(seconds=60))) or 0
+    if recent >= WEB_SESSION_PER_MINUTE:
+        raise err(429, "Muitos pedidos seguidos. Aguarde um instante e tente de novo.", "too_many_attempts")
     token, row = web_login.issue(db, admin_user_id=user.admin_id, account_id=user.account_id,
                                  next_path=body.next, ip=ip)
     log_event(db, "app_web_session_issued", admin_user_id=user.admin_id, ip_address=ip, next=body.next,

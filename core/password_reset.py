@@ -20,6 +20,7 @@ from models import AccessLog, AdminUser
 
 MAX_AGE = 3600
 MAX_PER_IP_HOUR = 5
+MAX_PER_ACCOUNT_HOUR = 3
 OPTS = {ALL_ACCOUNTS: True}
 
 
@@ -56,6 +57,10 @@ def request_reset(session: Session, email: str, ip: str | None) -> None:
         return
     admin = session.scalar(select(AdminUser).where(
         (func.lower(AdminUser.email) == email) | (func.lower(AdminUser.username) == email)), execution_options=OPTS)
+    if admin is not None and (session.scalar(select(func.count(AccessLog.id)).where(
+            AccessLog.action == "password_reset_requested", AccessLog.admin_user_id == admin.id,
+            AccessLog.created_at > since), execution_options=OPTS) or 0) >= MAX_PER_ACCOUNT_HOUR:
+        return          # evita encher a caixa de e-mail de alguém; a resposta continua igual
     log_event(session, "password_reset_requested", admin_user_id=admin.id if admin else None, ip_address=ip)
     session.commit()
     to = admin.email if admin else None

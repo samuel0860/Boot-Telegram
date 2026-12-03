@@ -29,6 +29,12 @@ MIN_PASSWORD_LENGTH = 10
 # - por conta, alto: só dispara em ataque distribuído (muitos IPs).
 IP_MAX_FAILURES = 20
 ACCOUNT_MAX_FAILURES = 50
+# 2FA (só chega aqui quem já acertou a senha): poucas tentativas por IP e um teto por conta (todos os IPs),
+# porque o código tem só 6 dígitos.
+TWOFA_MAX_PER_IP = 5
+TWOFA_MAX_PER_ACCOUNT = 15
+# Link do app (/admin/app-login): tentativas com link inválido por IP
+APP_LINK_MAX_FAILURES = 20
 FAILED_ACTIONS = ("admin_login_failed", "admin_2fa_failed")
 
 
@@ -77,6 +83,40 @@ def ip_blocked(session: Session, ip: str | None) -> bool:
     return _recent_failures(session, ip) >= IP_MAX_FAILURES
 
 
+def _count_logs(session: Session, actions: tuple[str, ...], *, ip: str | None = None,
+                admin_id: int | None = None, username: str | None = None) -> int:
+    since = utcnow() - timedelta(minutes=settings.admin_lockout_minutes)
+    cond = [AccessLog.action.in_(actions), AccessLog.created_at > since]
+    if ip is not None:
+        cond.append(AccessLog.ip_address == ip)
+    if admin_id is not None:
+        cond.append(AccessLog.admin_user_id == admin_id)
+    if username is not None:
+        cond.append(AccessLog.details["username"].astext == username)
+    return session.scalar(select(func.count(AccessLog.id)).where(and_(*cond))) or 0
+
+
+def name_blocked(session: Session, ip: str | None, username: str) -> bool:
+    """Muitos erros para este nome digitado a partir deste IP. Vale para nomes que existem e que não existem,
+    para a resposta não revelar quem tem conta."""
+    if not ip:
+        return False
+    return _count_logs(session, ("admin_login_failed",), ip=ip, username=username[:64]) >= settings.admin_max_failed_logins
+
+
+def twofa_blocked(session: Session, admin_id: int, ip: str | None) -> bool:
+    """Código do autenticador: bloqueia por IP e, em ataque distribuído, por conta."""
+    if ip and _count_logs(session, ("admin_2fa_failed",), ip=ip, admin_id=admin_id) >= TWOFA_MAX_PER_IP:
+        return True
+    return _count_logs(session, ("admin_2fa_failed",), admin_id=admin_id) >= TWOFA_MAX_PER_ACCOUNT
+
+
+def app_link_blocked(session: Session, ip: str | None) -> bool:
+    if not ip:
+        return False
+    return _count_logs(session, ("app_web_session_failed",), ip=ip) >= APP_LINK_MAX_FAILURES
+
+
 def register_failure(session: Session, admin: AdminUser | None, ip: str | None, action: str, **details) -> None:
     now = utcnow()
     if admin is not None:
@@ -88,6 +128,7 @@ def register_failure(session: Session, admin: AdminUser | None, ip: str | None, 
 
 
 TOO_MANY = "Muitas tentativas. Aguarde alguns minutos e tente novamente."
+INVALID_LOGIN = "E-mail ou senha inválidos."
 
 
 def authenticate(session: Session, username: str, password: str, ip: str | None) -> tuple[AdminUser | None, str | None]:
@@ -97,7 +138,7 @@ def authenticate(session: Session, username: str, password: str, ip: str | None)
     depois do código do aplicativo autenticador.
     """
     username = username.strip().lower()
-    if ip_blocked(session, ip):
+    if ip_blocked(session, ip) or name_blocked(session, ip, username):
         return None, TOO_MANY
     # entra com o e-mail (clientes) ou com o nome de usuário (acessos antigos, ex.: "admin")
     admin = session.scalar(
@@ -109,20 +150,16 @@ def authenticate(session: Session, username: str, password: str, ip: str | None)
         verify_password(_DUMMY_HASH, password)
         register_failure(session, None, ip, "admin_login_failed", username=username[:64])
         session.commit()
-        return None, "E-mail ou senha inválidos."
+        return None, INVALID_LOGIN
 
     now = utcnow()
     if admin.locked_until and admin.locked_until > now:
         session.commit()
-        return None, "Conta temporariamente bloqueada por excesso de tentativas. Tente mais tarde."
-    if _recent_failures(session, ip, admin.id) >= settings.admin_max_failed_logins:
-        session.commit()
-        return None, "Conta temporariamente bloqueada por excesso de tentativas neste dispositivo. Tente mais tarde."
-
+        return None, TOO_MANY       # mesma resposta de qualquer bloqueio: não revela que a conta existe
     if not admin.is_active or not verify_password(admin.password_hash, password):
-        register_failure(session, admin, ip, "admin_login_failed")
+        register_failure(session, admin, ip, "admin_login_failed", username=username[:64])
         session.commit()
-        return None, "E-mail ou senha inválidos."
+        return None, INVALID_LOGIN
 
     account = session.get(Account, admin.account_id)
     if account is None or not account.is_active:

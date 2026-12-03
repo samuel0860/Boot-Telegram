@@ -152,4 +152,4 @@ def test_account_lockout(client):
     _create_admin()
     for _ in range(5):
         _login(client, "errada")
-    assert "bloqueada" in _login(client).text
+    assert "Muitas tentativas" in _login(client).text

@@ -136,7 +136,7 @@ def test_wrong_password_from_one_ip_does_not_lock_account_for_others(client):
     _admin()
     for _ in range(5):
         _login(client, password="errada")
-    assert "bloqueada" in _login(client).text            # este IP está bloqueado para este usuário
+    assert "Muitas tentativas" in _login(client).text     # este IP está bloqueado para este usuário
     with session_scope() as s:
         admin = s.scalar(select(AdminUser))
         assert admin.locked_until is None                 # a conta em si continua liberada
