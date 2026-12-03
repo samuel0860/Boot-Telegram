@@ -117,7 +117,7 @@ def platform_health(request: Request, admin: AdminUser = Depends(require_platfor
 
     with tenancy.unscoped():
         report = health.build(db)
-    return render(request, "admin/platform_health.html", admin, report=report)
+    return render(request, "admin/platform_health.html", admin, report=report, generated=utcnow())
 
 
 @router.post("/platform/app")
