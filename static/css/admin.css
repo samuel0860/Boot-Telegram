@@ -1725,7 +1725,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
   box-shadow: 0 0 0 4px rgba(185, 252, 1, .18), 0 8px 18px -8px rgba(0, 11, 51, .6); }
 .mini-ic .icon { width: 24px; height: 24px; stroke-width: 2.4; }
 .mini-ic.tone-amber { background: #b9fc01; color: #000b33; }
-.mini-ic.tone-coral { background: #fff; color: #d92d3a; box-shadow: 0 0 0 4px rgba(255, 79, 182, .28), 0 8px 18px -8px rgba(0, 11, 51, .6); }
+.mini-ic.tone-coral { background: #fff; color: #d92d3a; box-shadow: 0 0 0 4px rgba(1, 49, 205, .22), 0 8px 18px -8px rgba(0, 11, 51, .6); }
 .mini-ic.tone-green { background: #00165e; color: #b9fc01; }
 .mini-ic.tone-indigo { background: #fff; color: #0131cd; }
 .mini-ic:has(.icon-brand) { border-color: #fff; }
@@ -1774,3 +1774,4 @@ td.empty, .empty { border-radius: 14px; font-size: 14px; }
 .dash-section small { color: var(--muted, #5b6b99); font-size: 13px; }
 .dash-section-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; }
 .dash-section-ic .icon { width: 20px; height: 20px; }
+.dash-section-ic, .dash-section-ic.tone-amber, .dash-section-ic.tone-indigo { background: #0131cd; color: #b9fc01; }
