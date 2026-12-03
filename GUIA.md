@@ -247,6 +247,20 @@ Com o Telegram vinculado, cada módulo te avisa **pelo próprio bot**:
 
 O mesmo alerta não se repete por 6 horas. O resumo chega no horário configurado (padrão: 21h) em **Minha conta → Alertas e resumo diário**.
 
+### Notificações no celular (push, grátis)
+
+Os alertas acima também chegam como notificação no app, sem pagar nada. Para ligar (uma vez, no servidor):
+
+1. Entre em https://console.firebase.google.com com uma conta Google e crie um projeto (não precisa de Analytics nem de cartão).
+2. **Configurações do projeto → Contas de serviço → Gerar nova chave privada.** Baixa um arquivo `.json`.
+3. Guarde o arquivo **fora do Git** (ex.: `/srv/apps/sa/segredos/firebase.json`), `chmod 600`, e monte no container do
+   `backend` e do `offers_bot` (em `volumes:` do `docker-compose.yml`, só leitura).
+4. No `.env`: `FIREBASE_CREDENTIALS_FILE=/caminho/dentro/do/container/firebase.json` e reinicie `backend`, `offers_bot` e `telegram_bot`.
+5. Peça ao app o arquivo `google-services.json` (Android) deste mesmo projeto e, para o iPhone, a chave APNs (exige conta Apple Developer).
+6. Teste: no app, ative as notificações e chame `POST /api/v1/push/test` (devolve `{"enabled": true, "sent": 1}`).
+
+Sem o arquivo, o sistema funciona igual e só não manda push. Aparelho que desinstalou o app é limpo sozinho no primeiro envio.
+
 ## 10. Comandos
 
 **Bot de vendas — para clientes:**

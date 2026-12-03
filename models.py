@@ -530,6 +530,9 @@ class ApiToken(AccountScoped, Base):
     last_ip: Mapped[str | None] = mapped_column(String(64))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Push (FCM): token do aparelho que recebe os avisos. Um token só pertence a um aparelho.
+    push_token: Mapped[str | None] = mapped_column(String(512), index=True)
+    push_platform: Mapped[str | None] = mapped_column(String(8))
 
 
 class WebLoginToken(AccountScoped, Base):

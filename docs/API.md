@@ -222,6 +222,51 @@ Corpo vazio. Cancela o pedido. Resposta `200`: igual ao `GET /me`, com `account.
 
 Lista os aparelhos com o app conectado e desconecta um deles. O item com `"current": true` é o aparelho que fez a chamada.
 
+## Notificações push (FCM)
+
+O app registra o token do aparelho (pacote `firebase_messaging`) e passa a receber, como notificação, os mesmos
+alertas que o Telegram já manda ao dono: bot parou, WhatsApp desconectou, falha na busca, loja fora do ar, canais sem
+token e problemas de vendas. Mesmo cooldown do Telegram (6 h). O push só liga quando o servidor tem
+`FIREBASE_CREDENTIALS_FILE`; sem isso os três endpoints abaixo existem, aceitam o registro e **nada é enviado**.
+Todos exigem `Authorization: Bearer`.
+
+### `POST /push/register` → `204`
+
+```json
+{"token": "<token do FCM>", "platform": "android"}
+```
+
+`platform`: `android` ou `ios`. O token fica no acesso do aparelho. Chamar de novo troca o token (o FCM renova de
+tempos em tempos: registre a cada abertura do app e quando `onTokenRefresh` disparar). Um token só pertence a um
+aparelho: se aparecer em outro acesso ou conta, sai do anterior. `422` se o token tiver menos de 20 ou mais de 512
+caracteres ou a plataforma for outra.
+
+### `DELETE /push/register` → `204`
+
+```json
+{"token": "<token do FCM>"}
+```
+
+Use ao sair da conta. Sair (`POST /auth/logout`), encerrar o aparelho (`DELETE /devices/{id}`) ou o acesso expirar
+também para o push daquele aparelho.
+
+### `POST /push/test`
+
+Manda uma notificação de teste **só aos aparelhos de quem chamou**. Resposta `200`:
+`{"enabled": true, "sent": 1}`. `enabled: false` = o servidor está sem credencial do Firebase (nada enviado).
+
+### O que o aparelho recebe
+
+```json
+{"notification": {"title": "Achadinho Pro", "body": "🛑 Bot X: Shopee está fora do ar..."},
+ "data": {"type": "offers", "route": "/bots/7"}}
+```
+
+`data.type`: `offers`, `sales`, `platform` ou `test`. `data.route`: tela do app a abrir ao tocar (`/bots/{id}`
+para alertas de um bot; `/home` nos demais). O texto é o do alerta sem HTML, com até 180 caracteres, e nunca traz
+senhas, tokens ou dados de clientes. Os avisos da equipe (saúde da plataforma) só vão aos administradores
+principais (superusuários) da conta principal.
+
 ## Abrir o painel do site já logado: `POST /web-session`
 
 Para as telas que o app não tem (os itens de `web_menu`). Precisa do token e do cadastro completo.

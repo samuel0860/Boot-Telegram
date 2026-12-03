@@ -477,6 +477,7 @@ Vale só para o **bot de vendas** (seus produtos, pagos pelo gateway). Os bots d
 ## 18. Operação
 
 - **Healthchecks:** o bot de vendas e o módulo de ofertas gravam, cada um, um sinal de vida por minuto; se um deles parar por mais de 3 min, o healthcheck encerra só aquele processo e o Docker o reinicia sozinho (`manage.py bot-health sales|offers`).
+- **Push do app (FCM):** opcional e desligado por padrão. Liga com `FIREBASE_CREDENTIALS_FILE` (JSON da conta de serviço, fora do Git). Passo a passo no `GUIA.md` (seção 9) e contrato em `docs/API.md` (Notificações push). O token do aparelho fica em `api_tokens.push_token` (migration `e9b1d3f5a7c2`).
 - **Aviso de erros:** os administradores vinculados recebem no Telegram os erros do sistema, agrupados (ex.: `×3`) e sem repetição por 30 min.
 - **Retenção (LGPD):** a cada 6 h o bot apaga `access_logs` com mais de `LOG_RETENTION_DAYS` dias e `webhook_events` com mais de `WEBHOOK_RETENTION_DAYS`. Para rodar na hora: `python manage.py purge`.
 

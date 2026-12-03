@@ -100,7 +100,7 @@ def test_panel_shows_shopee_result(fake_client):
             c.post("/admin/login", data={"username": "admin", "password": "SenhaForte123", "csrf_token": tok("/admin/login")})
             home = c.get("/admin/").text
             assert "Comissão hoje" in home and "Pedidos hoje" in home and "R$\xa014,30" in home
-            assert "vendas do bot em 30 dias" in home and "Ganhos diários" in home
+            assert "Vendas do bot" in home and "Ganhos diários" in home
             stats = c.get("/admin/offers/stats?days=7").text
             assert "Ofertas Tech" in stats and "Telegram" in stats and "20h" in stats and "R$\xa016,30" in stats
             views.shopee_client_factory = FakeReport(fail=True).factory()

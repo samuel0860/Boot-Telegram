@@ -64,5 +64,5 @@ def revoke(session: Session, admin_id: int, token_id: int | None = None) -> int:
     stmt = update(ApiToken).where(ApiToken.admin_user_id == admin_id, ApiToken.revoked_at.is_(None))
     if token_id is not None:
         stmt = stmt.where(ApiToken.id == token_id)
-    result = session.execute(stmt.values(revoked_at=utcnow()).execution_options(**{ALL_ACCOUNTS: True}))
+    result = session.execute(stmt.values(revoked_at=utcnow(), push_token=None, push_platform=None).execution_options(**{ALL_ACCOUNTS: True}))
     return result.rowcount or 0

@@ -150,6 +150,8 @@ class Settings:
 
     # App (API /api/v1): validade do acesso de cada aparelho
     api_token_days: int = field(default_factory=lambda: _int("API_TOKEN_DAYS", 60))
+    # Push do app (Firebase Cloud Messaging). Vazio = desligado: tudo segue funcionando, só sem push.
+    firebase_credentials_file: str = field(default_factory=lambda: _str("FIREBASE_CREDENTIALS_FILE"))
     # App: valores iniciais de GET /api/v1/app/config (a equipe da plataforma muda depois em
     # Clientes da plataforma → Aplicativo, sem reiniciar nada)
     app_min_version: str = field(default_factory=lambda: _str("APP_MIN_VERSION", "1.0.0"))

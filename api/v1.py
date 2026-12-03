@@ -33,6 +33,7 @@ from core import (
     apple_auth,
     google_auth,
     lgpd,
+    push,
     settings_service,
     tenancy,
     web_login,
@@ -382,6 +383,40 @@ def device_revoke(token_id: int, user: ApiUser = Depends(api_user_any), db: Sess
         raise err(404, "Aparelho não encontrado.", "not_found")
     log_event(db, "api_token_revoked", admin_user_id=user.admin_id, token_id=token_id)
     db.commit()
+
+
+# --------------------------------------------------------------------------- #
+# Push (FCM): o app registra o token do aparelho; os avisos do sistema chegam como notificação
+# --------------------------------------------------------------------------- #
+class PushRegisterIn(BaseModel):
+    token: str = Field(min_length=20, max_length=512)
+    platform: Literal["android", "ios"]
+
+
+class PushUnregisterIn(BaseModel):
+    token: str = Field(min_length=1, max_length=512)
+
+
+@router.post("/push/register", status_code=204)
+def push_register(body: PushRegisterIn, user: ApiUser = Depends(api_user_any), db: Session = Depends(get_db)):
+    push.register(db, user.token_id, body.token.strip(), body.platform)
+    db.commit()
+
+
+@router.delete("/push/register", status_code=204)
+def push_unregister(body: PushUnregisterIn, user: ApiUser = Depends(api_user_any), db: Session = Depends(get_db)):
+    push.unregister(db, user.admin_id, body.token.strip())
+    db.commit()
+
+
+@router.post("/push/test")
+def push_test(user: ApiUser = Depends(api_user_any)):
+    """Manda uma notificação de teste aos aparelhos de quem chamou (não aos outros administradores)."""
+    if not push.enabled():
+        return {"enabled": False, "sent": 0}
+    sent = push.notify_account(user.account_id, settings.app_name or "Achadinho Pro",
+                               "Teste: as notificações estão funcionando.", "test", "/home", admin_id=user.admin_id)
+    return {"enabled": True, "sent": sent}
 
 
 # --------------------------------------------------------------------------- #

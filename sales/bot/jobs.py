@@ -8,7 +8,7 @@ from telegram.ext import (
     ContextTypes,
 )
 
-from core import alert_service, error_reporter, retention_service, settings_service
+from core import alert_service, error_reporter, push, retention_service, settings_service
 from database import session_scope
 from sales import alerts as sales_alerts
 from sales import payment_service, telegram_service
@@ -78,6 +78,7 @@ async def job_health(context: ContextTypes.DEFAULT_TYPE) -> None:
             with session_scope() as session:
                 values = settings_service.get_all(session)
             alerts = alert_service.alerts_to_send(sales_alerts.detect_problems(), scope=sales_alerts.SCOPE)
+            push.notify_alerts(alerts, tenancy.account_or_primary(), sales_alerts.SCOPE)
             summary = (sales_alerts.daily_summary()
                        if alert_service.summary_due(values, scope=sales_alerts.SCOPE) else None)
             return alerts, summary, alert_service.admin_ids(values)

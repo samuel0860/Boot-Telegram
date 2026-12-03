@@ -24,7 +24,7 @@ from telegram.constants import ParseMode
 from telegram.error import Forbidden, RetryAfter, TelegramError
 from telegram.ext import Application
 
-from core import alert_service, error_reporter, health, settings_service, tenancy
+from core import alert_service, error_reporter, health, push, settings_service, tenancy
 from core.alert_service import OFFERS_HEARTBEAT
 from core.audit import utcnow
 from database import session_scope
@@ -213,6 +213,7 @@ class OffersRuntime:
                     bot_service.update_state(session, bot.id, wa_state=wa_state, wa_checked_at=utcnow().isoformat())
             scope = offer_alerts.scope(bot.id)
             msgs = alert_service.alerts_to_send(offer_alerts.detect_problems(bot, wa_state, has_token), scope=scope)
+            push.notify_alerts(msgs, bot.account_id, scope)    # espelha no app (mesmo cooldown do Telegram)
             summary = offer_alerts.daily_summary(bot) if alert_service.summary_due(values, scope=scope) else None
             return msgs, summary, alert_service.admin_ids(values)
 
@@ -257,6 +258,7 @@ class OffersRuntime:
                 with session_scope() as session, tenancy.unscoped():
                     report = health.build(session)
                 msgs = alert_service.alerts_to_send(health.team_problems(report), scope="platform")
+                push.notify_alerts(msgs, tenancy.PRIMARY_ACCOUNT_ID, "platform", only_superusers=True)
                 with session_scope() as session:
                     admins = alert_service.admin_ids(settings_service.get_all(session))
             return msgs, admins

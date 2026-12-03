@@ -23,3 +23,7 @@ prints-painel/
 
 # Senhas e acessos (gerado localmente — nunca enviar)
 ACESSOS.md
+
+# Conta de serviço do Firebase (push) — nunca enviar
+firebase*.json
+*-firebase-adminsdk-*.json
