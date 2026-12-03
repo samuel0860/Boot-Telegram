@@ -22,7 +22,7 @@
 
 {# ---------------- Blocos coloridos ---------------- #}
 {%- set today = shopee.today if shopee else none -%}
-<div class="dash-section"><span class="dash-section-ic tone-amber">{{ icon('telegram') }}</span><div><h2>Promoções e afiliados</h2><small>Bots de ofertas: o que eles postam e quanto você ganha de comissão.</small></div></div>
+<div class="dash-section"><span class="dash-section-ic tone-amber">{{ icon('megaphone') }}</span><div><h2>Promoções e afiliados</h2><small>Bots de ofertas: o que eles postam e quanto você ganha de comissão.</small></div></div>
 <div class="tiles">
   <a class="tile tone-violet" href="/admin/finance?period=hoje"><span class="tile-ic">{{ icon('dollar') }}</span>
     <span class="tile-label">Comissão hoje</span><b>{{ today.commission|brl if today else '—' }}</b><small>{{ 'Shopee · estimada' if today else 'conecte a Shopee' }}</small></a>
@@ -73,7 +73,7 @@
   </section>
 </div>
 
-<div class="dash-section"><span class="dash-section-ic tone-amber">{{ icon('telegram') }}</span><div><h2>Bot de promoções</h2><small>Ofertas postadas nos seus canais e a comissão dos seus links.</small></div></div>
+<div class="dash-section"><span class="dash-section-ic tone-amber">{{ icon('megaphone') }}</span><div><h2>Bot de promoções</h2><small>Ofertas postadas nos seus canais e a comissão dos seus links.</small></div></div>
 <div class="dash-row">
   <a class="mini-card" href="/admin/offers?status=new"><span class="mini-ic tone-amber">{{ icon('clock') }}</span><div><b>{{ offers.waiting }}</b><small>ofertas aguardando</small></div></a>
   <a class="mini-card" href="/admin/offers?status=failed"><span class="mini-ic tone-coral">{{ icon('alert') }}</span><div><b>{{ offers.failed }}</b><small>posts com falha (24h)</small></div></a>
