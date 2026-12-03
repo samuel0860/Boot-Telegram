@@ -12,8 +12,8 @@ from admin.auth import (
 from admin.common import paginate, render
 from database import get_db
 from models import (
-    Account,
     AccessLog,
+    Account,
     AdminUser,
     WebhookEvent,
     WebhookStatus,

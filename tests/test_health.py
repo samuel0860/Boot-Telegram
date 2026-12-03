@@ -3,11 +3,10 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-import pytest
 from fastapi.testclient import TestClient
 
 from admin.auth import hash_password
-from core import alert_service, health, settings_service
+from core import alert_service, health
 from core.audit import utcnow
 from core.tenancy import unscoped
 from database import session_scope

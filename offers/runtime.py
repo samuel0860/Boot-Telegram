@@ -25,8 +25,8 @@ from telegram.error import Forbidden, RetryAfter, TelegramError
 from telegram.ext import Application
 
 from core import alert_service, error_reporter, health, settings_service, tenancy
-from core.audit import utcnow
 from core.alert_service import OFFERS_HEARTBEAT
+from core.audit import utcnow
 from database import session_scope
 from models import Account, AccountStatus, OfferBot, TargetChannel
 from offers import alerts as offer_alerts
