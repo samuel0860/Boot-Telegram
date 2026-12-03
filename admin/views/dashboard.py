@@ -112,7 +112,8 @@ def dashboard(request: Request, admin: AdminUser = Depends(current_admin), db: S
     from admin.common import current_account, current_plan
 
     acct = current_account(db)
-    if not (acct and (acct.is_platform or current_plan(db).sales_bot)):
+    show_sales = bool(acct and (acct.is_platform or current_plan(db).sales_bot))
+    if not show_sales:
         setup = [step for step in setup if step[6] != "vendas"]     # plano sem bot de vendas
     from admin.views.offers import shopee_report_for, shopee_summary
 
@@ -128,7 +129,7 @@ def dashboard(request: Request, admin: AdminUser = Depends(current_admin), db: S
 
     cfg = app_config.load(db)
     app_links = {"android": cfg.get("store_android") or None, "ios": cfg.get("store_ios") or None}
-    return render(request, "admin/dashboard.html", admin, app_links=app_links, stats=stats, recent=recent, shopee=shopee, fin=fin,
+    return render(request, "admin/dashboard.html", admin, app_links=app_links, show_sales=show_sales, stats=stats, recent=recent, shopee=shopee, fin=fin,
                   payments_configured=sales_cfg.payments_ready, gateway="Mercado Pago",
                   webhook_configured=sales_cfg.webhook_ready,
                   setup=setup, setup_done=sum(1 for s in setup if s[0]), sales_online=sales_on,

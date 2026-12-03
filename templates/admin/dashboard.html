@@ -22,13 +22,14 @@
 
 {# ---------------- Blocos coloridos ---------------- #}
 {%- set today = shopee.today if shopee else none -%}
+<div class="dash-section"><span class="dash-section-ic tone-amber">{{ icon('telegram') }}</span><div><h2>Promoções e afiliados</h2><small>Bots de ofertas: o que eles postam e quanto você ganha de comissão.</small></div></div>
 <div class="tiles">
   <a class="tile tone-violet" href="/admin/finance?period=hoje"><span class="tile-ic">{{ icon('dollar') }}</span>
     <span class="tile-label">Comissão hoje</span><b>{{ today.commission|brl if today else '—' }}</b><small>{{ 'Shopee · estimada' if today else 'conecte a Shopee' }}</small></a>
   <a class="tile tone-coral" href="/admin/finance?period=hoje"><span class="tile-ic">{{ icon('cart') }}</span>
     <span class="tile-label">Pedidos hoje</span><b>{{ today.orders if today else '—' }}</b><small>pelos seus links</small></a>
   <a class="tile tone-green" href="/admin/finance?period=30"><span class="tile-ic">{{ icon('trending') }}</span>
-    <span class="tile-label">Ganho em 30 dias</span><b>{{ fin.total|brl }}</b><small>comissões + vendas</small></a>
+    <span class="tile-label">Comissão em 30 dias</span><b>{{ (fin.confirmed + fin.pending)|brl }}</b><small>{{ fin.orders }} pedidos pelos seus links</small></a>
   <a class="tile tone-amber" href="/admin/offers?status=posted"><span class="tile-ic">{{ icon('telegram') }}</span>
     <span class="tile-label">Posts em 24h</span><b>{{ offers.posted_24h }}</b><small>{{ offers.wa_24h }} no WhatsApp</small></a>
   <a class="tile tone-indigo" href="/admin/offers/bots"><span class="tile-ic">{{ icon('zap') }}</span>
@@ -74,9 +75,18 @@
 
 <div class="dash-row">
   <a class="mini-card" href="/admin/offers?status=new"><span class="mini-ic tone-amber">{{ icon('clock') }}</span><div><b>{{ offers.waiting }}</b><small>ofertas aguardando</small></div></a>
-  <a class="mini-card" href="/admin/offers?status=failed"><span class="mini-ic tone-coral">{{ icon('alert') }}</span><div><b>{{ stats.undelivered + stats.failed_webhooks + offers.failed }}</b><small>precisam de atenção</small></div></a>
-  <a class="mini-card" href="/admin/finance?period=30"><span class="mini-ic tone-green">{{ icon('cart') }}</span><div><b>{{ stats.revenue_30d|brl }}</b><small>vendas do bot em 30 dias</small></div></a>
-  <a class="mini-card" href="/admin/users"><span class="mini-ic tone-indigo">{{ icon('users') }}</span><div><b>{{ stats.users }}</b><small>clientes no bot de vendas</small></div></a>
+  <a class="mini-card" href="/admin/offers?status=failed"><span class="mini-ic tone-coral">{{ icon('alert') }}</span><div><b>{{ offers.failed }}</b><small>posts com falha (24h)</small></div></a>
+  <a class="mini-card" href="/admin/finance?period=30"><span class="mini-ic tone-green">{{ icon('check') }}</span><div><b>{{ fin.confirmed|brl }}</b><small>comissão confirmada (30 dias)</small></div></a>
+  <a class="mini-card" href="/admin/finance?period=30"><span class="mini-ic tone-indigo">{{ icon('clock') }}</span><div><b>{{ fin.pending|brl }}</b><small>comissão pendente (30 dias)</small></div></a>
+</div>
+
+{% if show_sales %}
+<div class="dash-section"><span class="dash-section-ic tone-indigo">{{ icon('cart') }}</span><div><h2>Bot de vendas (X1 no Telegram)</h2><small>Quem compra seus planos e conteúdos direto pelo bot, com PIX.</small></div></div>
+<div class="dash-row">
+  <a class="mini-card" href="/admin/finance?period=30"><span class="mini-ic tone-green">{{ icon('cart') }}</span><div><b>{{ stats.revenue_30d|brl }}</b><small>vendas em 30 dias</small></div></a>
+  <a class="mini-card" href="/admin/orders"><span class="mini-ic tone-amber">{{ icon('check') }}</span><div><b>{{ stats.paid_30d }}</b><small>pedidos pagos em 30 dias</small></div></a>
+  <a class="mini-card" href="/admin/users"><span class="mini-ic tone-indigo">{{ icon('users') }}</span><div><b>{{ stats.users }}</b><small>clientes ({{ stats.active_subs }} com plano ativo)</small></div></a>
+  <a class="mini-card" href="/admin/orders"><span class="mini-ic tone-coral">{{ icon('alert') }}</span><div><b>{{ stats.undelivered + stats.failed_webhooks }}</b><small>precisam de atenção</small></div></a>
 </div>
 
 <div class="page-header mb-3"><h2 class="section-title mb-0">Últimos pedidos</h2><a class="btn btn-sm btn-secondary" href="/admin/orders">Ver todos</a></div>
@@ -96,4 +106,5 @@
   {% else %}<tr><td colspan="7" class="empty">Nenhum pedido ainda. Eles aparecem aqui quando alguém compra pelo bot.</td></tr>{% endfor %}
   </tbody>
 </table></div>
+{% endif %}
 {% endblock %}

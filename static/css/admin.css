@@ -1768,3 +1768,9 @@ td.empty, .empty { border-radius: 14px; font-size: 14px; }
 .app-promo .store-btn .icon { width: 26px; height: 26px; color: #fff; flex: none; }
 .app-promo .store-btn span { display: flex; flex-direction: column; }
 .app-promo .store-btn small { font: 500 10px/1.2 Inter, sans-serif; color: #d6dfff; }
+
+.dash-section { display: flex; align-items: center; gap: 12px; margin: 6px 0 12px; }
+.dash-section h2 { margin: 0; font-family: Sora, Inter, sans-serif; font-size: 17px; }
+.dash-section small { color: var(--muted, #5b6b99); font-size: 13px; }
+.dash-section-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+.dash-section-ic .icon { width: 20px; height: 20px; }
