@@ -1,12 +1,12 @@
 :root {
-  --bg: #0b0f1a;
-  --bg-2: #121a2b;
-  --card: rgba(22, 30, 48, 0.82);
-  --border: rgba(255, 255, 255, 0.08);
-  --text: #eef2ff;
-  --muted: #9aa6c3;
-  --accent: #2aabee;
-  --accent-2: #1d8fd1;
+  --bg: #0131cd;
+  --bg-2: #00165e;
+  --card: rgba(26, 70, 210, 0.88);
+  --border: rgba(255, 255, 255, 0.22);
+  --text: #ffffff;
+  --muted: #d6dfff;
+  --accent: #b9fc01;
+  --accent-2: #8fc700;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -16,8 +16,8 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color: var(--text);
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(42, 171, 238, 0.18), transparent 60%),
-    radial-gradient(900px 500px at 110% 110%, rgba(124, 58, 237, 0.16), transparent 60%),
+    linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 44px 44px,
     linear-gradient(180deg, var(--bg), var(--bg-2));
   background-color: var(--bg);
   background-attachment: fixed;
@@ -53,9 +53,9 @@ body {
   margin: 0 auto 18px;
   display: grid; place-items: center;
   border-radius: 20px;
-  color: #fff;
+  color: #000b33;
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  box-shadow: 0 10px 30px rgba(42, 171, 238, 0.35);
+  box-shadow: 0 10px 30px rgba(185, 252, 1, 0.3);
 }
 
 h1 { font-size: 1.6rem; line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
@@ -78,15 +78,15 @@ h1 { font-size: 1.6rem; line-height: 1.2; letter-spacing: -0.01em; text-wrap: ba
   width: 100%;
   padding: 16px 20px;
   border-radius: 16px;
-  color: #fff;
+  color: #000b33;
   font-size: 1.06rem; font-weight: 700;
   text-decoration: none;
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  box-shadow: 0 10px 28px rgba(42, 171, 238, 0.35);
+  box-shadow: 0 10px 28px rgba(185, 252, 1, 0.3);
   transition: transform .15s ease, box-shadow .15s ease;
   animation: pulse 2.6s 1.2s ease-in-out infinite;
 }
-.cta:hover { transform: translateY(-1px); box-shadow: 0 14px 34px rgba(42, 171, 238, 0.45); }
+.cta:hover { transform: translateY(-1px); box-shadow: 0 14px 34px rgba(185, 252, 1, 0.4); }
 .cta:active { transform: scale(0.99); }
 .cta:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
@@ -106,7 +106,7 @@ h1 { font-size: 1.6rem; line-height: 1.2; letter-spacing: -0.01em; text-wrap: ba
 .doc a { color: var(--accent); }
 
 @keyframes pulse {
-  0%, 100% { box-shadow: 0 10px 28px rgba(42, 171, 238, 0.35); }
+  0%, 100% { box-shadow: 0 10px 28px rgba(185, 252, 1, 0.3); }
   50% { box-shadow: 0 10px 38px rgba(42, 171, 238, 0.6); }
 }
 

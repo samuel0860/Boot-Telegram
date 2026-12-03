@@ -19,11 +19,11 @@ OUTBOX: list[EmailMessage] | None = None    # testes: lista = guarda aqui em vez
 
 def _html(title: str, paragraphs: list[str], button: tuple[str, str] | None) -> str:
     body = "".join(f'<p style="margin:0 0 14px;line-height:1.55">{p}</p>' for p in paragraphs)
-    btn = (f'<p style="margin:22px 0"><a href="{html.escape(button[1])}" style="background:#5b47f5;color:#fff;'
+    btn = (f'<p style="margin:22px 0"><a href="{html.escape(button[1])}" style="background:#0131cd;color:#fff;'
            f'padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:600">{html.escape(button[0])}</a></p>'
            if button else "")
     return (f'<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#111827">'
-            f'<p style="font-weight:700;color:#5b47f5;margin:0 0 18px">{html.escape(settings.app_name)}</p>'
+            f'<p style="font-weight:700;color:#0131cd;margin:0 0 18px">{html.escape(settings.app_name)}</p>'
             f'<h1 style="font-size:20px;margin:0 0 16px">{html.escape(title)}</h1>{body}{btn}'
             f'<p style="color:#6b7280;font-size:12px;margin-top:28px">Você recebeu este e-mail porque tem uma conta no '
             f'{html.escape(settings.app_name)}.</p></div>')

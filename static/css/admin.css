@@ -1662,7 +1662,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 :root[data-theme="dark"] .card, :root[data-theme="dark"] .kpi, :root[data-theme="dark"] .table-wrap, :root[data-theme="dark"] .central-card { box-shadow: var(--shadow-sm); }
 
 /* Logo na barra lateral azul: quadrado limão com a etiqueta azul (o azul sobre azul sumia) */
-.sidebar .brand-mark { background: #b9fc01; color: #0131cd; }
+.sidebar .brand-mark { background: #0131cd; color: #b9fc01; }
 
 /* Entrada (login, cadastro...): lado esquerdo no azul vivo com a grade, igual ao topo do site de vendas */
 .auth-aside {
@@ -1675,7 +1675,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
   background-size: auto, 44px 44px, 44px 44px !important;
 }
 .auth-aside::before { display: none; }
-.auth-aside .brand-mark { background: #b9fc01; color: #0131cd; box-shadow: 0 8px 24px rgba(0, 11, 51, .35); }
+.auth-aside .brand-mark { background: #0131cd; color: #b9fc01; }
 .auth-pitch h2 em { background: linear-gradient(90deg, #b9fc01, #ffffff); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .auth-stores i { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .3); color: #fff; }
 
@@ -1733,7 +1733,21 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 
 /* Logo da barra lateral: etiqueta azul bem visível sobre o limão, maior e com brilho */
 .brand-mark { box-shadow: 0 0 0 3px rgba(185, 252, 1, .25), 0 8px 20px -6px rgba(185, 252, 1, .55); }
-.sidebar .brand-mark { width: 44px; height: 44px; border-radius: 13px; color: #0131cd; }
+.sidebar .brand-mark { width: 44px; height: 44px; border-radius: 13px; color: #b9fc01; }
 .brand-mark .logo-mark { width: 78%; height: 78%; }
 .fsub i .icon-brand { color: inherit; }
 .fsub.fs-mercadolivre i .icon-brand { width: 30px; height: 30px; }
+
+/* Uma logo só em todo o painel (a mesma do favicon): quadrado azul com a etiqueta limão.
+   Sobre fundo azul ganha um anel branco para não sumir. */
+.brand-mark { background: #0131cd; color: #b9fc01; box-shadow: 0 8px 20px -8px rgba(0, 11, 51, .55); }
+.sidebar .brand-mark, .auth-aside .brand-mark, .auth-mobile-head .brand-mark { border: 2px solid #fff; box-shadow: 0 8px 20px -6px rgba(0, 11, 51, .6); }
+
+/* Movimento reduzido: sem animações para quem pede isso no sistema */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+
+/* Listas vazias: cartão tracejado, mais fácil de notar */
+td.empty, .empty { border-radius: 14px; font-size: 14px; }
+.card > .empty, .empty-state { border: 2px dashed var(--border-strong); background: var(--surface-2); margin: 12px; }
