@@ -124,7 +124,11 @@ def dashboard(request: Request, admin: AdminUser = Depends(current_admin), db: S
 
     fin = finance.build(db, report.rows if report is not None and report.available else None, "30", now,
                         chart_size=(640, 300))
-    return render(request, "admin/dashboard.html", admin, stats=stats, recent=recent, shopee=shopee, fin=fin,
+    from core import app_config
+
+    cfg = app_config.load(db)
+    app_links = {"android": cfg.get("store_android") or None, "ios": cfg.get("store_ios") or None}
+    return render(request, "admin/dashboard.html", admin, app_links=app_links, stats=stats, recent=recent, shopee=shopee, fin=fin,
                   payments_configured=sales_cfg.payments_ready, gateway="Mercado Pago",
                   webhook_configured=sales_cfg.webhook_ready,
                   setup=setup, setup_done=sum(1 for s in setup if s[0]), sales_online=sales_on,

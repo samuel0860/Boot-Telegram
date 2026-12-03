@@ -1751,3 +1751,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 /* Listas vazias: cartão tracejado, mais fácil de notar */
 td.empty, .empty { border-radius: 14px; font-size: 14px; }
 .card > .empty, .empty-state { border: 2px dashed var(--border-strong); background: var(--surface-2); margin: 12px; }
+
+/* Convite para baixar o app (Dashboard) */
+.app-promo { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 18px; margin-bottom: 16px; border-radius: 18px;
+  background: #00165e; color: #fff; border: 1px solid rgba(255, 255, 255, .22); }
+.app-promo-ic { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: #b9fc01; color: #000b33; flex: 0 0 46px; }
+.app-promo-ic .icon { width: 24px; height: 24px; stroke-width: 2.3; }
+.app-promo > div { flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px; }
+.app-promo b { font-family: Sora, Inter, sans-serif; font-size: 16px; }
+.app-promo small { color: #d6dfff; font-size: 13px; }
+.app-promo-btns { display: flex; gap: 8px; flex-wrap: wrap; }

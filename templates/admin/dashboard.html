@@ -9,6 +9,17 @@
   <a class="btn" href="/admin/offers">{{ icon('link') }}Postar pelo link</a>
 {% endcall %}
 
+{% if app_links and (app_links.android or app_links.ios) %}
+<div class="app-promo">
+  <span class="app-promo-ic">{{ icon('phone') }}</span>
+  <div><b>Leve seus bots no bolso</b><small>No app você liga e desliga bots, vê as ofertas e acompanha os ganhos, tudo sem abrir o site.</small></div>
+  <span class="app-promo-btns">
+    {% if app_links.android %}<a class="btn" href="{{ app_links.android }}" target="_blank" rel="noopener">Baixar para Android</a>{% endif %}
+    {% if app_links.ios %}<a class="btn btn-secondary" href="{{ app_links.ios }}" target="_blank" rel="noopener">Baixar para iPhone</a>{% endif %}
+  </span>
+</div>
+{% endif %}
+
 {# ---------------- Blocos coloridos ---------------- #}
 {%- set today = shopee.today if shopee else none -%}
 <div class="tiles">
