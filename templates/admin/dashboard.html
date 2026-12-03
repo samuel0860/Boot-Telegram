@@ -14,8 +14,8 @@
   <span class="app-promo-ic">{{ icon('phone') }}</span>
   <div><b>Leve seus bots no bolso</b><small>No app você liga e desliga bots, vê as ofertas e acompanha os ganhos, tudo sem abrir o site.</small></div>
   <span class="app-promo-btns">
-    {% if app_links.android %}<a class="btn" href="{{ app_links.android }}" target="_blank" rel="noopener">Baixar para Android</a>{% endif %}
-    {% if app_links.ios %}<a class="btn btn-secondary" href="{{ app_links.ios }}" target="_blank" rel="noopener">Baixar para iPhone</a>{% endif %}
+    {% if app_links.android %}<a class="store-btn" href="{{ app_links.android }}" target="_blank" rel="noopener">{{ icon('googleplay') }}<span><small>Disponível no</small>Google Play</span></a>{% endif %}
+    {% if app_links.ios %}<a class="store-btn" href="{{ app_links.ios }}" target="_blank" rel="noopener">{{ icon('apple') }}<span><small>Baixar na</small>App Store</span></a>{% endif %}
   </span>
 </div>
 {% endif %}

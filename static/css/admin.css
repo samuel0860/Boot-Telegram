@@ -1761,3 +1761,10 @@ td.empty, .empty { border-radius: 14px; font-size: 14px; }
 .app-promo b { font-family: Sora, Inter, sans-serif; font-size: 16px; }
 .app-promo small { color: #d6dfff; font-size: 13px; }
 .app-promo-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.app-promo .store-btn { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 12px; border-radius: 12px; background: #000; color: #fff;
+  border: 1px solid rgba(255, 255, 255, .35); text-decoration: none; font: 700 15px/1.1 Sora, Inter, sans-serif; transition: transform .15s, border-color .15s; }
+.app-promo .store-btn:hover { transform: translateY(-1px); border-color: #b9fc01; }
+.app-promo .store-btn .icon { width: 26px; height: 26px; color: #fff; flex: none; }
+.app-promo .store-btn span { display: flex; flex-direction: column; }
+.app-promo .store-btn small { font: 500 10px/1.2 Inter, sans-serif; color: #d6dfff; }
