@@ -5,16 +5,6 @@
 {% block content %}
 {% call page_header('Meu plano', 'O plano é da sua conta: o que você assina aqui vale também no app.') %}{% endcall %}
 
-<div class="tiles tiles-3">
-  <div class="tile tone-violet"><span class="tile-ic">{{ icon('zap') }}</span>
-    <span class="tile-label">Plano atual</span><b>{{ plan.name }}</b><small>{{ plan.tagline }}</small></div>
-  <div class="tile {{ 'tone-coral' if quota and quota.reached else 'tone-green' }}"><span class="tile-ic">{{ icon('send') }}</span>
-    <span class="tile-label">Posts hoje</span><b>{{ quota.used }}{% if quota.limit %} de {{ quota.limit }}{% endif %}</b>
-    <small>{% if quota.limit is none %}sem limite{% elif quota.reached %}limite atingido · volta amanhã{% else %}faltam {{ quota.left }} hoje{% endif %}</small></div>
-  <div class="tile tone-indigo"><span class="tile-ic">{{ icon('grid') }}</span>
-    <span class="tile-label">Bots de ofertas</span><b>até {{ plan.max_offer_bots }}</b><small>{{ 'com WhatsApp' if plan.whatsapp else 'só Telegram' }}</small></div>
-</div>
-
 <div class="plan-grid">
   {% for p in plans %}
   <article class="card plan-card {{ 'current' if p.key == plan.key }} {{ 'featured' if p.key == 'pro' }}">
