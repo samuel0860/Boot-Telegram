@@ -1685,3 +1685,25 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 /* Menu lateral no azul vivo: as cores dos módulos (vendas = verde, promoções = âmbar) ficam mais claras para manter o contraste */
 .sidebar .mod-sales { --mod: #7dffb0; --mod-soft: rgba(125, 255, 176, .16); --mod-line: rgba(125, 255, 176, .4); }
 .sidebar .mod-offers { --mod: #ffd25a; --mod-soft: rgba(255, 210, 90, .16); --mod-line: rgba(255, 210, 90, .4); }
+
+/* Cards no padrão da paleta: azul-escuro, limão e branco (coral/verde/âmbar saem dos cartões decorativos) */
+.tone-coral.tile, .tone-coral.auth-tile { background: #b9fc01; color: #000b33; box-shadow: 0 12px 30px -12px rgba(185, 252, 1, .45); }
+.tone-green.tile, .tone-green.auth-tile { background: #ffffff; color: #0131cd; box-shadow: 0 12px 30px -12px rgba(0, 11, 51, .45); }
+.tone-amber.tile { background: #0131cd; color: #fff; box-shadow: 0 10px 24px -12px rgba(0, 11, 51, .6); border: 1px solid rgba(255, 255, 255, .35); }
+.tone-violet.tile, .tone-violet.auth-tile, .tone-indigo.tile, .tone-indigo.auth-tile { background: #00165e; color: #fff; border: 1px solid rgba(255, 255, 255, .22); }
+.tone-coral.tile:hover { color: #000b33; } .tone-green.tile:hover { color: #0131cd; }
+.tone-coral.tile small, .tone-coral.tile .tile-label, .tone-coral.auth-tile span { color: rgba(0, 11, 51, .82); }
+.tone-green.tile small, .tone-green.tile .tile-label, .tone-green.auth-tile span { color: #2c46a8; }
+.tone-coral .tile-ic, .tone-coral.auth-tile .icon { background: rgba(0, 11, 51, .12); }
+.tone-green .tile-ic, .tone-green.auth-tile .icon { background: #e8edff; }
+.tone-coral.tile::after, .tone-green.tile::after { background: rgba(1, 49, 205, .08); }
+
+/* Fluxo do bot: fundo preto */
+.flow-canvas { --surface: #0b0d12; --surface-2: #000; --surface-3: #15181f; --border: #262a35; --border-strong: #4a5063;
+  --text: #fff; --text-2: #e6e9f2; --muted: #a9b1c9; --primary: #b9fc01;
+  background-color: #000; color: #fff; border-color: #262a35; }
+.flow-canvas .fnode-box { box-shadow: none; }
+.flow-canvas .fnode-box > .icon:not(.icon-brand) { color: #fff; }
+.flow-canvas .k-gatilho .fnode-box > .icon { color: #b9fc01; }
+.flow-canvas .k-lojas .fnode-box > .icon { color: #ff9b73; }
+.flow-canvas .k-post .fnode-box > .icon { color: #5be3a8; }

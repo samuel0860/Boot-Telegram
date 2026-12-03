@@ -19,7 +19,7 @@ STATIC = BASE_DIR / "static"
 # arquivos guardados no aparelho (abrem mesmo sem internet)
 ASSETS = ["/static/css/admin.css", "/static/js/admin.js", "/static/pwa/offline.html",
           "/static/pwa/icon-192.png", "/static/images/favicon.svg"]
-THEME = "#0b0e14"
+THEME = "#0131cd"
 
 MANIFEST = {
     "name": settings.app_name,
