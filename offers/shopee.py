@@ -24,6 +24,7 @@ from typing import Any
 
 import httpx
 
+from offers import resilience
 from offers.mercadolivre import Product
 
 API = "https://open-api.affiliate.shopee.com.br/graphql"
@@ -153,7 +154,7 @@ class ShopeeClient:
         self.app_id = app_id.strip()
         self._secret = secret.strip()
         self._clock = clock
-        self._http = httpx.Client(timeout=timeout, transport=transport,
+        self._http = httpx.Client(timeout=timeout, transport=resilience.wrap(transport, "shopee"),
                                   headers={"Content-Type": "application/json", "User-Agent": "telegram-vendas/1.0"})
 
     def close(self) -> None:

@@ -26,7 +26,7 @@ from core.audit import log_event, utcnow
 from database import session_scope
 from models import OfferBot, OfferPost, OfferStatus, PromoOffer, TargetChannel, WaStatus
 from offers import bots as bot_service
-from offers import diversity, price_history
+from offers import diversity, price_history, resilience
 from offers.amazon import AmazonAuthError, AmazonClient, AmazonError
 from offers.config import BotConfig
 from offers.mercadolivre import MercadoLivreClient, MLAuthError, MLError, MLProduct, Product
@@ -100,6 +100,7 @@ class CycleResult:
     similar: int = 0          # deixadas de fora por serem parecidas com outra (produtos diversos)
     same_price: int = 0       # já publicadas antes e sem queda de preço suficiente para repetir
     errors: list[str] = field(default_factory=list)
+    stores_down: list[str] = field(default_factory=list)   # lojas com o disjuntor aberto (puladas neste ciclo)
     finished_at: str = ""
 
     def summary(self) -> str:
@@ -405,48 +406,34 @@ def _run_cycle(bot_id: int, client_factory: ClientFactory, *, shopee_factory: Sh
         result.errors.append("Nenhuma loja ligada neste bot (aba Busca e filtros).")
 
     products: list[Product] = []
-    if cfg.ml_ready:
+
+    def run_store(key: str, label: str, ready: bool, factory, collector_fn, error_type: type[Exception]) -> None:
+        """Busca numa loja. Loja fora do ar (disjuntor aberto) é pulada e as outras seguem."""
+        if not ready:
+            return
+        if resilience.breaker.is_open(key):
+            result.errors.append(resilience.down_message(key))
+            result.stores_down.append(key)
+            return
         try:
-            with client_factory(cfg) as client:
-                products += collect(client, cfg, result)
-        except MLError as exc:
-            result.errors.append(f"Mercado Livre: {exc}")
+            with factory(cfg) as client:
+                found = collector_fn(client, cfg, result)
+            if key != "mercadolivre":          # o do Mercado Livre já soma o `collected` por dentro
+                result.collected += len(found)
+            products.extend(found)
+        except error_type as exc:
+            result.errors.append(f"{label}: {exc}" if key == "mercadolivre" else str(exc))
         except Exception as exc:  # noqa: BLE001
-            logger.exception("Erro na busca do Mercado Livre do bot %s", bot_id)
-            result.errors.append(f"Mercado Livre: erro inesperado {exc.__class__.__name__}")
-    if cfg.shopee_ready:
-        try:
-            with shopee_factory(cfg) as client:
-                found = collect_shopee(client, cfg, result)
-            result.collected += len(found)
-            products += found
-        except ShopeeError as exc:
-            result.errors.append(str(exc))
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("Erro na busca da Shopee do bot %s", bot_id)
-            result.errors.append(f"Shopee: erro inesperado {exc.__class__.__name__}")
-    if cfg.amazon_ready:
-        try:
-            with amazon_factory(cfg) as client:
-                found = collect_amazon(client, cfg, result)
-            result.collected += len(found)
-            products += found
-        except AmazonError as exc:
-            result.errors.append(str(exc))
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("Erro na busca da Amazon do bot %s", bot_id)
-            result.errors.append(f"Amazon: erro inesperado {exc.__class__.__name__}")
-    if cfg.tiktok_ready:
-        try:
-            with tiktok_factory(cfg) as client:
-                found = collect_tiktok(client, cfg, result)
-            result.collected += len(found)
-            products += found
-        except TikTokError as exc:
-            result.errors.append(str(exc))
-        except Exception as exc:  # noqa: BLE001
-            logger.exception("Erro na busca do TikTok Shop do bot %s", bot_id)
-            result.errors.append(f"TikTok Shop: erro inesperado {exc.__class__.__name__}")
+            logger.exception("Erro na busca de %s do bot %s", label, bot_id)
+            result.errors.append(f"{label}: erro inesperado {exc.__class__.__name__}")
+        if resilience.breaker.is_open(key) and key not in result.stores_down:
+            result.stores_down.append(key)      # caiu durante este ciclo
+            result.errors.append(resilience.down_message(key))
+
+    run_store("mercadolivre", "Mercado Livre", cfg.ml_ready, client_factory, collect, MLError)
+    run_store("shopee", "Shopee", cfg.shopee_ready, shopee_factory, collect_shopee, ShopeeError)
+    run_store("amazon", "Amazon", cfg.amazon_ready, amazon_factory, collect_amazon, AmazonError)
+    run_store("tiktok", "TikTok Shop", cfg.tiktok_ready, tiktok_factory, collect_tiktok, TikTokError)
     if products:
         try:
             # só manda para a fila automaticamente se o bot estiver ligado
@@ -459,9 +446,10 @@ def _run_cycle(bot_id: int, client_factory: ClientFactory, *, shopee_factory: Sh
     with session_scope() as session:
         bot_service.update_state(session, bot_id, last_run_at=result.finished_at, last_result={
             "summary": result.summary(), "by": triggered_by, "ok": not result.errors or result.eligible > 0,
-            "queued": result.queued})
+            "queued": result.queued, "stores_down": result.stores_down})
         log_event(session, "offers_cycle", bot_id=bot_id, collected=result.collected, eligible=result.eligible,
-                  new=result.new, queued=result.queued, errors=result.errors[:5] or None, by=triggered_by)
+                  new=result.new, queued=result.queued, errors=result.errors[:5] or None, by=triggered_by,
+                  stores_down=result.stores_down or None)
     logger.info("Ciclo de ofertas do bot %s (%s): %s", bot_id, triggered_by, result.summary())
     return result
 

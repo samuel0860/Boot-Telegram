@@ -22,6 +22,8 @@ from typing import Any
 
 import httpx
 
+from offers import resilience
+
 logger = logging.getLogger(__name__)
 
 API = "https://api.mercadolibre.com"
@@ -94,7 +96,7 @@ class MercadoLivreClient:
             raise MLAuthError("Informe o App ID e a Secret Key do Mercado Livre no painel.")
         self.app_id = app_id.strip()
         self._secret = secret_key.strip()
-        self._http = httpx.Client(base_url=API, timeout=timeout, transport=transport,
+        self._http = httpx.Client(base_url=API, timeout=timeout, transport=resilience.wrap(transport, "mercadolivre"),
                                   headers={"Accept": "application/json", "User-Agent": "telegram-vendas/1.0"})
 
     def close(self) -> None:

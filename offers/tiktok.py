@@ -26,6 +26,7 @@ from typing import Any
 
 import httpx
 
+from offers import resilience
 from offers.mercadolivre import MLProduct as Product
 
 API_BASE = "https://open-api.tiktokglobalshop.com"
@@ -160,7 +161,7 @@ class TikTokClient:
         if not access_token:
             raise TikTokAuthError("Conecte a sua conta de criador do TikTok Shop em Lojas e APIs.")
         self.app_key, self._secret, self._token, self._clock = app_key.strip(), app_secret.strip(), access_token, clock
-        self._http = httpx.Client(timeout=timeout, transport=transport, base_url=API_BASE)
+        self._http = httpx.Client(timeout=timeout, transport=resilience.wrap(transport, "tiktok"), base_url=API_BASE)
 
     def close(self) -> None:
         self._http.close()

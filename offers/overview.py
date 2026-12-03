@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 
 from models import OfferBot, TargetChannel
 from offers import bots as bot_service
-from offers import collector, whatsapp
+from offers import collector, resilience, whatsapp
 from offers.config import BotConfig
 
 LEVELS = {"ok": "Funcionando", "warn": "Precisa de atenção", "off": "Desligado", "setup": "Configuração incompleta"}
@@ -79,6 +79,10 @@ def build(bot: OfferBot, cfg: BotConfig, stats: dict, worker_online: bool, now: 
         problems.append("O processo que publica as ofertas não está respondendo.")
     if last and not last.get("ok", True):
         problems.append("A última busca deu erro: " + str(last.get("summary", ""))[:160])
+    for key in (last or {}).get("stores_down") or []:
+        label = resilience.name_of(key)
+        problems.append(f"{label} está fora do ar no momento. O bot segue com as outras lojas e tenta a {label} "
+                        "de novo sozinho.")
     if stats.get("failed"):
         problems.append(f"{stats['failed']} oferta(s) com falha ao publicar.")
     if bot.is_active and cfg.wa_enabled and wa_groups and not bot.wa_instance:

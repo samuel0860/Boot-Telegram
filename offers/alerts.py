@@ -11,7 +11,7 @@ from core.audit import utcnow
 from database import session_scope
 from models import OfferBot, OfferPost
 from offers import bots as bot_service
-from offers import collector
+from offers import collector, resilience
 
 
 def scope(bot_id: int) -> str:
@@ -32,6 +32,10 @@ def detect_problems(bot: OfferBot, wa_state: str | None, has_token: bool) -> lis
     if last and not last.get("ok", True):
         problems.append(("search_failed", f"⚠️ <b>{name}</b>: falha na busca de ofertas.\n"
                                           f"{escape(str(last.get('summary', '')))[:300]}"))
+    for store in (last or {}).get("stores_down") or []:
+        label = resilience.name_of(store)
+        problems.append((f"store_down_{store}", f"🛑 <b>{name}</b>: {label} está fora do ar no momento. O bot segue com as "
+                                                f"outras lojas e tenta a {label} de novo sozinho em poucos minutos."))
     if cfg.wa_enabled and wa_state is not None and wa_state != "open":
         problems.append(("wa_disconnected", f"📵 <b>{name}</b>: WhatsApp desconectado — os envios estão parados. "
                                             "Abra o bot no painel e leia o QR Code de novo."))

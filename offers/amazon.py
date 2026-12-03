@@ -25,6 +25,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
 
+from offers import resilience
 from offers.mercadolivre import Product
 
 API = "https://creatorsapi.amazon/catalog/v1"
@@ -175,7 +176,7 @@ class AmazonClient:
         self._clock = clock
         self._token: str | None = None
         self._expires = 0.0
-        self._http = httpx.Client(timeout=timeout, transport=transport,
+        self._http = httpx.Client(timeout=timeout, transport=resilience.wrap(transport, "amazon"),
                                   headers={"User-Agent": "telegram-vendas/1.0"})
 
     def close(self) -> None:
