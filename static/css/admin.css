@@ -1707,3 +1707,33 @@ input:focus, select:focus, textarea:focus { border-color: var(--primary); box-sh
 .flow-canvas .k-gatilho .fnode-box > .icon { color: #b9fc01; }
 .flow-canvas .k-lojas .fnode-box > .icon { color: #ff9b73; }
 .flow-canvas .k-post .fnode-box > .icon { color: #5be3a8; }
+
+/* Lojas do fluxo: logo de cada marca dentro da bolinha */
+.fsub i .icon-brand { width: 22px; height: 22px; }
+.fsub.fs-shopee i { background: #ee4d2d; color: #fff; }
+.fsub.fs-mercadolivre i { background: #ffe600; color: #2d3277; }
+.fsub.fs-amazon i { background: #232f3e; color: #ff9900; }
+.fsub.fs-tiktok i { background: #000; color: #fff; }
+.fsub.fs-tiktok i .icon-brand { filter: drop-shadow(1.2px 1px 0 #25f4ee) drop-shadow(-1.2px -1px 0 #fe2c55); }
+.fsub.off i .icon-brand { opacity: .55; }
+.fsub.off i { background: var(--surface-3); color: var(--muted); }
+.fsub.missing i { outline: 2px dashed #ffd25a; }
+
+/* Cartões pequenos (aguardando, atenção, vendas, clientes): ícone maior, com anel e cores só da paleta */
+.mini-card { padding: 16px 18px; gap: 14px; }
+.mini-ic { flex: 0 0 48px; height: 48px; border-radius: 15px; position: relative; border: 2px solid rgba(255, 255, 255, .85);
+  box-shadow: 0 0 0 4px rgba(185, 252, 1, .18), 0 8px 18px -8px rgba(0, 11, 51, .6); }
+.mini-ic .icon { width: 24px; height: 24px; stroke-width: 2.4; }
+.mini-ic.tone-amber { background: #b9fc01; color: #000b33; }
+.mini-ic.tone-coral { background: #fff; color: #d92d3a; box-shadow: 0 0 0 4px rgba(255, 79, 182, .28), 0 8px 18px -8px rgba(0, 11, 51, .6); }
+.mini-ic.tone-green { background: #00165e; color: #b9fc01; }
+.mini-ic.tone-indigo { background: #fff; color: #0131cd; }
+.mini-ic:has(.icon-brand) { border-color: #fff; }
+.mini-card b { font-family: Sora, Inter, sans-serif; font-size: 22px; font-weight: 800; }
+
+/* Logo da barra lateral: etiqueta azul bem visível sobre o limão, maior e com brilho */
+.brand-mark { box-shadow: 0 0 0 3px rgba(185, 252, 1, .25), 0 8px 20px -6px rgba(185, 252, 1, .55); }
+.sidebar .brand-mark { width: 44px; height: 44px; border-radius: 13px; color: #0131cd; }
+.brand-mark .logo-mark { width: 78%; height: 78%; }
+.fsub i .icon-brand { color: inherit; }
+.fsub.fs-mercadolivre i .icon-brand { width: 30px; height: 30px; }

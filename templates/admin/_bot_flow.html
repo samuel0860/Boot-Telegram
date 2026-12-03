@@ -13,7 +13,7 @@
   </span>
   {% if stores %}
   <span class="fnode-subs">
-    {% for s in stores %}<span class="fsub fs-{{ s.key }} {{ 'on' if s.on else 'off' }} {{ 'missing' if s.on and not s.ready }}" title="{{ s.name }}{{ '' if s.on else ' (desligada)' }}"><i>{{ s.short }}</i><em>{{ s.label }}</em></span>{% endfor %}
+    {% for s in stores %}<span class="fsub fs-{{ s.key }} {{ 'on' if s.on else 'off' }} {{ 'missing' if s.on and not s.ready }}" title="{{ s.name }}{{ '' if s.on else ' (desligada)' }}"><i>{% if s.key in ('shopee', 'mercadolivre', 'amazon', 'tiktok') %}{{ icon(s.key) }}{% else %}{{ s.short }}{% endif %}</i><em>{{ s.label }}</em></span>{% endfor %}
   </span>
   {% endif %}
 </a>
