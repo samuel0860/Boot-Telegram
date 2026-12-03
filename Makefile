@@ -1,4 +1,4 @@
-.PHONY: help reset-2fa lint test-docker up down restart logs logs-backend logs-bot logs-offers logs-db ps migrate makemigration seed admin check backup restore psql test db-up
+.PHONY: help restore-check reset-2fa lint test-docker up down restart logs logs-backend logs-bot logs-offers logs-db ps migrate makemigration seed admin check backup restore psql test db-up
 
 help:
 	@echo "make up             - sobe todos os serviços (build + migrations)"
@@ -13,6 +13,7 @@ help:
 	@echo "make reset-2fa u=admin - desativa o 2FA (perdeu o celular)"
 	@echo "make backup         - backup do banco em backups/"
 	@echo "make restore f=backups/arquivo.dump - restaura backup"
+	@echo "make restore-check - testa se o último backup restaura (Postgres temporário, não toca no banco)"
 	@echo "make psql           - abre o psql no container"
 	@echo "make test           - roda os testes (requer .venv e banco ativo)"
 	@echo "make test-docker    - roda lint + testes num container (não precisa de .venv)"
@@ -68,6 +69,9 @@ check:
 
 backup:
 	./scripts/backup.sh
+
+restore-check:
+	./scripts/restore-check.sh $(f)
 
 restore:
 	./scripts/restore.sh $(f)

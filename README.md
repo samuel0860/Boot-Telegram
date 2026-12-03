@@ -284,6 +284,17 @@ Copie os backups para fora do servidor (outro disco, S3, etc.) — eles contêm 
 ```
 O script pede confirmação (digite `RESTAURAR`), faz um backup de segurança do estado atual, para backend/bot, restaura com `pg_restore --clean --single-transaction`, aplica migrations pendentes e reinicia os serviços.
 
+**Teste de restauração** (backup que nunca foi restaurado não é garantia):
+```bash
+./scripts/restore-check.sh              # ou: make restore-check   (usa o backup mais novo; aceita um arquivo)
+```
+Sobe um Postgres temporário (sem rede, só em memória), restaura o backup nele e confere tabelas, versão das migrations e linhas
+das tabelas principais. Não toca no banco de verdade e apaga o temporário no fim. Sai com `0` (ok) ou `1` (não restaura / veio
+vazio); avisa se o backup tem mais de `MAX_AGE_HOURS` (padrão 36). Sugestão de cron semanal:
+```cron
+30 4 * * 0 cd /caminho/do/projeto && ./scripts/restore-check.sh >> backups/restore-check.log 2>&1 || echo "RESTORE-CHECK FALHOU" >> backups/restore-check.log
+```
+
 Manual (equivalente):
 ```bash
 docker exec telegram_postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > backup.dump

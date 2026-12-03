@@ -980,6 +980,22 @@ Pedido (`GET /orders/{id}`):
 
 Colunas: Abriram o bot (`users`), Geraram PIX (`checkout_users`, `checkout_rate` %), Compraram (`buyers`), Conversão (`conversion` %), Pedidos pagos, Faturamento (`revenue`), Ticket médio (`ticket`). Porcentagens vêm como texto com 1 casa.
 
+## Saúde da plataforma (só a equipe)
+
+`GET /platform/health` — só o administrador principal da conta da plataforma (outros: `403`). Só leitura:
+`{"status": "ok|warn|fail", "generated_at", "processes": {"offers": {"online", "last_beat"}, "sales": {...}},
+"stores_down": [{"store", "name", "bots"}], "stalled_queues": [{"bot_id", "bot", "account_id", "account", "queued", "oldest_minutes"}],
+"failing_cycles": [{..., "summary", "last_run_at", "stuck", "minutes_since"}], "whatsapp_down": [{..., "state", "checked_at"}],
+"totals": {"active_bots", "accounts", "issues"}}`. A mesma informação está em `/admin/platform/health`. Os avisos para a equipe
+no Telegram saem do módulo de ofertas a cada 5 minutos (com o cooldown de sempre).
+
+### Limites de tentativas (valem para o app)
+
+`POST /auth/login`, `/auth/google`, `/auth/apple`: erros seguidos para o mesmo e-mail no mesmo IP, ou 20 erros do mesmo IP, devolvem
+`401` com a mensagem "Muitas tentativas..." (igual para e-mail que existe e que não existe). Código do 2FA: 5 erros por IP e 15 por
+conta bloqueiam por alguns minutos (`429`, `too_many_attempts`). `POST /web-session`: 10 por minuto por acesso (`429`).
+`POST /auth/forgot` responde sempre `202`; no máximo 5 pedidos por IP e 3 por conta por hora mandam e-mail.
+
 ## Para testar
 
 No servidor de desenvolvimento (`APP_ENV` diferente de `production`), a documentação interativa fica em `/docs`. Em produção, ela fica desligada.

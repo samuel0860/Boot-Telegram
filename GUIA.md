@@ -283,6 +283,7 @@ O mesmo alerta não se repete por 6 horas. O resumo chega no horário configurad
 - **Automático:** todo dia às 03h, o serviço `backup` salva o banco em `backups/auto_AAAAMMDD_HHMMSS.dump` e mantém os últimos 14 dias.
 - **Manual:** `./scripts/backup.sh`
 - **Restaurar:** `./scripts/restore.sh backups/arquivo.dump`. Ele pede confirmação e faz um backup do estado atual antes.
+- **Testar se o backup restaura (sem risco):** `./scripts/restore-check.sh` (ou `make restore-check`). Restaura o último backup num banco temporário e confere tabelas e dados; o banco de verdade não é tocado. Rode de vez em quando (ideal: toda semana pelo cron).
 
 > Copie os backups para **fora do servidor** de vez em quando (Google Drive, outro computador). Se o disco do servidor falhar, os backups locais vão junto.
 
