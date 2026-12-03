@@ -1,0 +1,105 @@
+{
+ "$": "object",
+ "keys": {
+  "avg_day": {
+   "$": "string"
+  },
+  "cancelled": {
+   "$": "string"
+  },
+  "cancelled_orders": {
+   "$": "number"
+  },
+  "confirmed": {
+   "$": "string"
+  },
+  "daily": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "day": {
+      "$": "string"
+     },
+     "sales": {
+      "$": "string"
+     },
+     "shopee": {
+      "$": "string"
+     },
+     "total": {
+      "$": "string"
+     }
+    }
+   }
+  },
+  "end": {
+   "$": "string"
+  },
+  "forecast": {
+   "$": "any"
+  },
+  "label": {
+   "$": "string"
+  },
+  "orders": {
+   "$": "number"
+  },
+  "pending": {
+   "$": "string"
+  },
+  "period": {
+   "$": "string"
+  },
+  "plans": {
+   "$": "list",
+   "items": null
+  },
+  "products": {
+   "$": "list",
+   "items": null
+  },
+  "published": {
+   "$": "list",
+   "items": null
+  },
+  "report_error": {
+   "$": "any"
+  },
+  "sales": {
+   "$": "string"
+  },
+  "sales_count": {
+   "$": "number"
+  },
+  "start": {
+   "$": "string"
+  },
+  "stores": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "commission": {
+      "$": "string"
+     },
+     "connected": {
+      "$": "bool"
+     },
+     "name": {
+      "$": "string"
+     },
+     "orders": {
+      "$": "number"
+     }
+    }
+   }
+  },
+  "total": {
+   "$": "string"
+  },
+  "updated_at": {
+   "$": "any"
+  }
+ }
+}

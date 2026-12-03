@@ -1,0 +1,121 @@
+{
+ "$": "object",
+ "keys": {
+  "account": {
+   "$": "object",
+   "keys": {
+    "deletion_requested_at": {
+     "$": "any"
+    },
+    "document": {
+     "$": "string"
+    },
+    "id": {
+     "$": "number"
+    },
+    "name": {
+     "$": "string"
+    },
+    "phone": {
+     "$": "string"
+    },
+    "plan": {
+     "$": "string"
+    }
+   }
+  },
+  "app_name": {
+   "$": "string"
+  },
+  "expires_at": {
+   "$": "string"
+  },
+  "plan": {
+   "$": "object",
+   "keys": {
+    "daily_posts": {
+     "$": "number"
+    },
+    "key": {
+     "$": "string"
+    },
+    "limit_reached": {
+     "$": "bool"
+    },
+    "max_offer_bots": {
+     "$": "number"
+    },
+    "name": {
+     "$": "string"
+    },
+    "paid_until": {
+     "$": "any"
+    },
+    "posts_left": {
+     "$": "number"
+    },
+    "posts_today": {
+     "$": "number"
+    },
+    "price": {
+     "$": "number"
+    },
+    "whatsapp": {
+     "$": "bool"
+    }
+   }
+  },
+  "signup": {
+   "$": "object",
+   "keys": {
+    "missing": {
+     "$": "list",
+     "items": {
+      "$": "string"
+     }
+    },
+    "privacy_url": {
+     "$": "string"
+    },
+    "terms_accepted_at": {
+     "$": "any"
+    },
+    "terms_url": {
+     "$": "string"
+    },
+    "terms_version": {
+     "$": "string"
+    }
+   }
+  },
+  "token": {
+   "$": "string"
+  },
+  "token_type": {
+   "$": "string"
+  },
+  "user": {
+   "$": "object",
+   "keys": {
+    "email": {
+     "$": "string"
+    },
+    "google_email": {
+     "$": "any"
+    },
+    "id": {
+     "$": "number"
+    },
+    "is_superuser": {
+     "$": "bool"
+    },
+    "totp_enabled": {
+     "$": "bool"
+    },
+    "username": {
+     "$": "string"
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "$": "object",
+ "keys": {
+  "items": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "created_at": {
+      "$": "string"
+     },
+     "current": {
+      "$": "bool"
+     },
+     "device": {
+      "$": "string"
+     },
+     "id": {
+      "$": "number"
+     },
+     "last_used_at": {
+      "$": "string"
+     },
+     "method": {
+      "$": "string"
+     }
+    }
+   }
+  }
+ }
+}

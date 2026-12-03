@@ -1,0 +1,83 @@
+{
+ "$": "object",
+ "keys": {
+  "features": {
+   "$": "object",
+   "keys": {
+    "account": {
+     "$": "bool"
+    },
+    "apple_login": {
+     "$": "bool"
+    },
+    "bots": {
+     "$": "bool"
+    },
+    "dashboard": {
+     "$": "bool"
+    },
+    "finance": {
+     "$": "bool"
+    },
+    "google_login": {
+     "$": "bool"
+    },
+    "offer_import": {
+     "$": "bool"
+    },
+    "offers": {
+     "$": "bool"
+    },
+    "plan": {
+     "$": "bool"
+    }
+   }
+  },
+  "latest_version": {
+   "$": "string"
+  },
+  "maintenance_message": {
+   "$": "any"
+  },
+  "min_version": {
+   "$": "string"
+  },
+  "privacy_url": {
+   "$": "string"
+  },
+  "store_urls": {
+   "$": "object",
+   "keys": {
+    "android": {
+     "$": "string"
+    },
+    "ios": {
+     "$": "any"
+    }
+   }
+  },
+  "terms_url": {
+   "$": "string"
+  },
+  "web_base_url": {
+   "$": "string"
+  },
+  "web_menu": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "icon": {
+      "$": "string"
+     },
+     "path": {
+      "$": "string"
+     },
+     "title": {
+      "$": "string"
+     }
+    }
+   }
+  }
+ }
+}

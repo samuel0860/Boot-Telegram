@@ -1,0 +1,146 @@
+{
+ "$": "object",
+ "keys": {
+  "available_in_plan": {
+   "$": "bool"
+  },
+  "connection": {
+   "$": "object",
+   "keys": {
+    "available_groups": {
+     "$": "list",
+     "items": null
+    },
+    "connected": {
+     "$": "bool"
+    },
+    "error": {
+     "$": "any"
+    },
+    "number": {
+     "$": "any"
+    },
+    "poll_seconds": {
+     "$": "number"
+    },
+    "qr_image": {
+     "$": "string"
+    },
+    "qr_refresh_seconds": {
+     "$": "number"
+    },
+    "state": {
+     "$": "string"
+    },
+    "state_label": {
+     "$": "string"
+    },
+    "waiting_qr": {
+     "$": "bool"
+    }
+   }
+  },
+  "enabled": {
+   "$": "bool"
+  },
+  "groups": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "channel": {
+      "$": "string"
+     },
+     "created_at": {
+      "$": "string"
+     },
+     "id": {
+      "$": "number"
+     },
+     "is_active": {
+      "$": "bool"
+     },
+     "name": {
+      "$": "string"
+     },
+     "target_id": {
+      "$": "string"
+     }
+    }
+   }
+  },
+  "instance": {
+   "$": "string"
+  },
+  "limits": {
+   "$": "object",
+   "keys": {
+    "daily_cap": {
+     "$": "number"
+    },
+    "interval_minutes": {
+     "$": "number"
+    },
+    "last_sent_at": {
+     "$": "any"
+    },
+    "next_allowed_at": {
+     "$": "any"
+    },
+    "pending": {
+     "$": "number"
+    },
+    "phase": {
+     "$": "string"
+    },
+    "sent_in_window": {
+     "$": "any"
+    },
+    "sent_today": {
+     "$": "number"
+    },
+    "warmup_day": {
+     "$": "number"
+    },
+    "window_cap": {
+     "$": "any"
+    },
+    "window_hours": {
+     "$": "any"
+    }
+   }
+  },
+  "ready": {
+   "$": "bool"
+  },
+  "settings": {
+   "$": "object",
+   "keys": {
+    "group_delay_seconds": {
+     "$": "number"
+    },
+    "max_age_hours": {
+     "$": "number"
+    },
+    "max_per_day": {
+     "$": "number"
+    },
+    "max_per_window": {
+     "$": "number"
+    },
+    "warmup_days": {
+     "$": "number"
+    },
+    "warmup_per_day": {
+     "$": "number"
+    },
+    "window_hours": {
+     "$": "number"
+    }
+   }
+  },
+  "started_at": {
+   "$": "any"
+  }
+ }
+}

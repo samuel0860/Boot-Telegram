@@ -1,0 +1,98 @@
+{
+ "$": "object",
+ "keys": {
+  "items": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "id": {
+      "$": "number"
+     },
+     "is_active": {
+      "$": "bool"
+     },
+     "last_post_at": {
+      "$": "any"
+     },
+     "level": {
+      "$": "string"
+     },
+     "level_label": {
+      "$": "string"
+     },
+     "name": {
+      "$": "string"
+     },
+     "next_search_at": {
+      "$": "any"
+     },
+     "posted_24h": {
+      "$": "number"
+     },
+     "problems": {
+      "$": "list",
+      "items": {
+       "$": "string"
+      }
+     },
+     "queued": {
+      "$": "number"
+     },
+     "setup": {
+      "$": "object",
+      "keys": {
+       "done": {
+        "$": "number"
+       },
+       "required": {
+        "$": "number"
+       },
+       "steps": {
+        "$": "list",
+        "items": {
+         "$": "object",
+         "keys": {
+          "done": {
+           "$": "bool"
+          },
+          "label": {
+           "$": "string"
+          },
+          "optional": {
+           "$": "bool"
+          }
+         }
+        }
+       }
+      }
+     },
+     "stores": {
+      "$": "list",
+      "items": {
+       "$": "string"
+      }
+     },
+     "telegram_targets": {
+      "$": "number"
+     },
+     "telegram_username": {
+      "$": "any"
+     },
+     "waiting": {
+      "$": "number"
+     },
+     "whatsapp_24h": {
+      "$": "number"
+     },
+     "whatsapp_targets": {
+      "$": "number"
+     }
+    }
+   }
+  },
+  "offers_module_online": {
+   "$": "bool"
+  }
+ }
+}

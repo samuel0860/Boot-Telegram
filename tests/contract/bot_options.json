@@ -1,0 +1,1148 @@
+{
+ "$": "object",
+ "keys": {
+  "bots": {
+   "$": "object",
+   "keys": {
+    "can_create": {
+     "$": "bool"
+    },
+    "count": {
+     "$": "number"
+    },
+    "limit_message": {
+     "$": "any"
+    },
+    "max": {
+     "$": "number"
+    },
+    "name_max_length": {
+     "$": "number"
+    }
+   }
+  },
+  "can_edit": {
+   "$": "bool"
+  },
+  "copy_groups": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "default": {
+      "$": "bool"
+     },
+     "key": {
+      "$": "string"
+     },
+     "label": {
+      "$": "string"
+     }
+    }
+   }
+  },
+  "fields": {
+   "$": "object",
+   "keys": {
+    "search": {
+     "$": "object",
+     "keys": {
+      "active_hours": {
+       "$": "object",
+       "keys": {
+        "default": {
+         "$": "string"
+        },
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "placeholder": {
+         "$": "string"
+        }
+       }
+      },
+      "bool": {
+       "$": "object",
+       "keys": {
+        "ml_require_affiliate": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "bool"
+          },
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          }
+         }
+        },
+        "skip_fake": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "bool"
+          },
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          }
+         }
+        },
+        "track_links": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "bool"
+          },
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          }
+         }
+        }
+       }
+      },
+      "choice": {
+       "$": "object",
+       "keys": {
+        "amazon_sort": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "string"
+          },
+          "values": {
+           "$": "list",
+           "items": {
+            "$": "string"
+           }
+          }
+         }
+        },
+        "mode": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "string"
+          },
+          "values": {
+           "$": "list",
+           "items": {
+            "$": "string"
+           }
+          }
+         }
+        },
+        "rank_by": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "string"
+          },
+          "values": {
+           "$": "list",
+           "items": {
+            "$": "string"
+           }
+          }
+         }
+        },
+        "shopee_sort": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "string"
+          },
+          "values": {
+           "$": "list",
+           "items": {
+            "$": "string"
+           }
+          }
+         }
+        },
+        "tiktok_sort": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "string"
+          },
+          "values": {
+           "$": "list",
+           "items": {
+            "$": "string"
+           }
+          }
+         }
+        }
+       }
+      },
+      "int": {
+       "$": "object",
+       "keys": {
+        "interval_minutes": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "number"
+          },
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "max": {
+           "$": "number"
+          },
+          "min": {
+           "$": "number"
+          },
+          "unit": {
+           "$": "string"
+          }
+         }
+        },
+        "max_posts_per_cycle": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "number"
+          },
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "max": {
+           "$": "number"
+          },
+          "min": {
+           "$": "number"
+          },
+          "unit": {
+           "$": "string"
+          }
+         }
+        },
+        "min_discount": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "number"
+          },
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "max": {
+           "$": "number"
+          },
+          "min": {
+           "$": "number"
+          },
+          "unit": {
+           "$": "string"
+          }
+         }
+        },
+        "no_repeat_days": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "number"
+          },
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "max": {
+           "$": "number"
+          },
+          "min": {
+           "$": "number"
+          },
+          "unit": {
+           "$": "string"
+          }
+         }
+        },
+        "spacing_seconds": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "number"
+          },
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "max": {
+           "$": "number"
+          },
+          "min": {
+           "$": "number"
+          },
+          "unit": {
+           "$": "string"
+          }
+         }
+        },
+        "tiktok_min_commission": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "number"
+          },
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "max": {
+           "$": "number"
+          },
+          "min": {
+           "$": "number"
+          },
+          "unit": {
+           "$": "string"
+          }
+         }
+        }
+       }
+      },
+      "list": {
+       "$": "object",
+       "keys": {
+        "amazon_keywords": {
+         "$": "object",
+         "keys": {
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "max_chars": {
+           "$": "number"
+          },
+          "max_items": {
+           "$": "number"
+          },
+          "placeholder": {
+           "$": "string"
+          }
+         }
+        },
+        "amazon_nodes": {
+         "$": "object",
+         "keys": {
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "max_chars": {
+           "$": "number"
+          },
+          "max_items": {
+           "$": "number"
+          },
+          "pattern": {
+           "$": "string"
+          },
+          "placeholder": {
+           "$": "string"
+          }
+         }
+        },
+        "blocked_words": {
+         "$": "object",
+         "keys": {
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "max_chars": {
+           "$": "number"
+          },
+          "max_items": {
+           "$": "any"
+          },
+          "placeholder": {
+           "$": "string"
+          }
+         }
+        },
+        "categories": {
+         "$": "object",
+         "keys": {
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "max_chars": {
+           "$": "number"
+          },
+          "max_items": {
+           "$": "any"
+          },
+          "pattern": {
+           "$": "string"
+          },
+          "placeholder": {
+           "$": "string"
+          }
+         }
+        },
+        "keywords": {
+         "$": "object",
+         "keys": {
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "max_chars": {
+           "$": "number"
+          },
+          "max_items": {
+           "$": "number"
+          },
+          "placeholder": {
+           "$": "string"
+          }
+         }
+        },
+        "shopee_categories": {
+         "$": "object",
+         "keys": {
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "max_chars": {
+           "$": "number"
+          },
+          "max_items": {
+           "$": "number"
+          },
+          "pattern": {
+           "$": "string"
+          },
+          "placeholder": {
+           "$": "string"
+          }
+         }
+        },
+        "shopee_keywords": {
+         "$": "object",
+         "keys": {
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "max_chars": {
+           "$": "number"
+          },
+          "max_items": {
+           "$": "number"
+          },
+          "placeholder": {
+           "$": "string"
+          }
+         }
+        },
+        "tiktok_keywords": {
+         "$": "object",
+         "keys": {
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "max_chars": {
+           "$": "number"
+          },
+          "max_items": {
+           "$": "number"
+          },
+          "placeholder": {
+           "$": "string"
+          }
+         }
+        }
+       }
+      },
+      "price": {
+       "$": "object",
+       "keys": {
+        "max_price": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "string"
+          },
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "min": {
+           "$": "string"
+          },
+          "unit": {
+           "$": "string"
+          }
+         }
+        },
+        "min_price": {
+         "$": "object",
+         "keys": {
+          "default": {
+           "$": "string"
+          },
+          "help": {
+           "$": "string"
+          },
+          "label": {
+           "$": "string"
+          },
+          "min": {
+           "$": "string"
+          },
+          "unit": {
+           "$": "string"
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    "template": {
+     "$": "object",
+     "keys": {
+      "default_headline": {
+       "$": "object",
+       "keys": {
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "max_length": {
+         "$": "number"
+        },
+        "placeholder": {
+         "$": "string"
+        }
+       }
+      },
+      "footer": {
+       "$": "object",
+       "keys": {
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "max_length": {
+         "$": "number"
+        }
+       }
+      },
+      "template": {
+       "$": "object",
+       "keys": {
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "max_length": {
+         "$": "number"
+        }
+       }
+      }
+     }
+    },
+    "whatsapp": {
+     "$": "object",
+     "keys": {
+      "group_delay_seconds": {
+       "$": "object",
+       "keys": {
+        "default": {
+         "$": "number"
+        },
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "max": {
+         "$": "number"
+        },
+        "min": {
+         "$": "number"
+        },
+        "unit": {
+         "$": "string"
+        }
+       }
+      },
+      "max_age_hours": {
+       "$": "object",
+       "keys": {
+        "default": {
+         "$": "number"
+        },
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "max": {
+         "$": "number"
+        },
+        "min": {
+         "$": "number"
+        },
+        "unit": {
+         "$": "string"
+        }
+       }
+      },
+      "max_per_day": {
+       "$": "object",
+       "keys": {
+        "default": {
+         "$": "number"
+        },
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "max": {
+         "$": "number"
+        },
+        "min": {
+         "$": "number"
+        },
+        "unit": {
+         "$": "string"
+        }
+       }
+      },
+      "max_per_window": {
+       "$": "object",
+       "keys": {
+        "default": {
+         "$": "number"
+        },
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "max": {
+         "$": "number"
+        },
+        "min": {
+         "$": "number"
+        },
+        "unit": {
+         "$": "string"
+        }
+       }
+      },
+      "warmup_days": {
+       "$": "object",
+       "keys": {
+        "default": {
+         "$": "number"
+        },
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "max": {
+         "$": "number"
+        },
+        "min": {
+         "$": "number"
+        },
+        "unit": {
+         "$": "string"
+        }
+       }
+      },
+      "warmup_per_day": {
+       "$": "object",
+       "keys": {
+        "default": {
+         "$": "number"
+        },
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "max": {
+         "$": "number"
+        },
+        "min": {
+         "$": "number"
+        },
+        "unit": {
+         "$": "string"
+        }
+       }
+      },
+      "window_hours": {
+       "$": "object",
+       "keys": {
+        "default": {
+         "$": "number"
+        },
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "max": {
+         "$": "number"
+        },
+        "min": {
+         "$": "number"
+        },
+        "unit": {
+         "$": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "help": {
+   "$": "object",
+   "keys": {
+    "copy": {
+     "$": "string"
+    },
+    "delete": {
+     "$": "string"
+    },
+    "how_it_works": {
+     "$": "string"
+    },
+    "pause_all": {
+     "$": "string"
+    },
+    "run": {
+     "$": "string"
+    }
+   }
+  },
+  "ml_categories": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "id": {
+      "$": "string"
+     },
+     "name": {
+      "$": "string"
+     }
+    }
+   }
+  },
+  "modes": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "help": {
+      "$": "string"
+     },
+     "label": {
+      "$": "string"
+     },
+     "value": {
+      "$": "string"
+     }
+    }
+   }
+  },
+  "offer_fields": {
+   "$": "object",
+   "keys": {
+    "affiliate_url_max_length": {
+     "$": "number"
+    },
+    "coupon_max_length": {
+     "$": "number"
+    },
+    "headline_max_length": {
+     "$": "number"
+    }
+   }
+  },
+  "offer_statuses": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "label": {
+      "$": "string"
+     },
+     "value": {
+      "$": "string"
+     }
+    }
+   }
+  },
+  "offer_targets": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "label": {
+      "$": "string"
+     },
+     "value": {
+      "$": "string"
+     }
+    }
+   }
+  },
+  "plan": {
+   "$": "object",
+   "keys": {
+    "daily_posts": {
+     "$": "any"
+    },
+    "key": {
+     "$": "string"
+    },
+    "max_offer_bots": {
+     "$": "number"
+    },
+    "name": {
+     "$": "string"
+    },
+    "whatsapp": {
+     "$": "bool"
+    }
+   }
+  },
+  "rank_by": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "help": {
+      "$": "string"
+     },
+     "label": {
+      "$": "string"
+     },
+     "value": {
+      "$": "string"
+     }
+    }
+   }
+  },
+  "sorts": {
+   "$": "object",
+   "keys": {
+    "amazon": {
+     "$": "list",
+     "items": {
+      "$": "object",
+      "keys": {
+       "label": {
+        "$": "string"
+       },
+       "value": {
+        "$": "string"
+       }
+      }
+     }
+    },
+    "shopee": {
+     "$": "list",
+     "items": {
+      "$": "object",
+      "keys": {
+       "label": {
+        "$": "string"
+       },
+       "value": {
+        "$": "string"
+       }
+      }
+     }
+    },
+    "tiktok": {
+     "$": "list",
+     "items": {
+      "$": "object",
+      "keys": {
+       "label": {
+        "$": "string"
+       },
+       "value": {
+        "$": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "stores": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "account_ready": {
+      "$": "bool"
+     },
+     "key": {
+      "$": "string"
+     },
+     "label": {
+      "$": "string"
+     },
+     "missing_message": {
+      "$": "string"
+     },
+     "name": {
+      "$": "string"
+     },
+     "settings_web_path": {
+      "$": "string"
+     },
+     "short": {
+      "$": "string"
+     }
+    }
+   }
+  },
+  "telegram": {
+   "$": "object",
+   "keys": {
+    "botfather_url": {
+     "$": "string"
+    },
+    "target_example": {
+     "$": "string"
+    },
+    "target_help": {
+     "$": "string"
+    },
+    "target_max_length": {
+     "$": "number"
+    },
+    "target_name_max_length": {
+     "$": "number"
+    },
+    "token_example": {
+     "$": "string"
+    },
+    "token_max_length": {
+     "$": "number"
+    },
+    "token_steps": {
+     "$": "list",
+     "items": {
+      "$": "string"
+     }
+    }
+   }
+  },
+  "template": {
+   "$": "object",
+   "keys": {
+    "default_template": {
+     "$": "string"
+    },
+    "fields": {
+     "$": "object",
+     "keys": {
+      "default_headline": {
+       "$": "object",
+       "keys": {
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "max_length": {
+         "$": "number"
+        },
+        "placeholder": {
+         "$": "string"
+        }
+       }
+      },
+      "footer": {
+       "$": "object",
+       "keys": {
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "max_length": {
+         "$": "number"
+        }
+       }
+      },
+      "template": {
+       "$": "object",
+       "keys": {
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "max_length": {
+         "$": "number"
+        }
+       }
+      }
+     }
+    },
+    "formatting": {
+     "$": "list",
+     "items": {
+      "$": "object",
+      "keys": {
+       "label": {
+        "$": "string"
+       },
+       "syntax": {
+        "$": "string"
+       }
+      }
+     }
+    },
+    "placeholders": {
+     "$": "list",
+     "items": {
+      "$": "object",
+      "keys": {
+       "description": {
+        "$": "string"
+       },
+       "name": {
+        "$": "string"
+       },
+       "token": {
+        "$": "string"
+       }
+      }
+     }
+    },
+    "rules": {
+     "$": "list",
+     "items": {
+      "$": "string"
+     }
+    }
+   }
+  },
+  "whatsapp": {
+   "$": "object",
+   "keys": {
+    "connect_steps": {
+     "$": "list",
+     "items": {
+      "$": "string"
+     }
+    },
+    "help": {
+     "$": "string"
+    },
+    "max_groups": {
+     "$": "number"
+    },
+    "poll_seconds": {
+     "$": "number"
+    },
+    "qr_refresh_seconds": {
+     "$": "number"
+    },
+    "states": {
+     "$": "object",
+     "keys": {
+      "close": {
+       "$": "string"
+      },
+      "connecting": {
+       "$": "string"
+      },
+      "missing": {
+       "$": "string"
+      },
+      "open": {
+       "$": "string"
+      },
+      "unknown": {
+       "$": "string"
+      }
+     }
+    }
+   }
+  }
+ }
+}

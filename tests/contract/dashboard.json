@@ -1,0 +1,64 @@
+{
+ "$": "object",
+ "keys": {
+  "attention": {
+   "$": "number"
+  },
+  "bots_active": {
+   "$": "number"
+  },
+  "bots_total": {
+   "$": "number"
+  },
+  "clients": {
+   "$": "number"
+  },
+  "commission_today": {
+   "$": "any"
+  },
+  "daily": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "day": {
+      "$": "string"
+     },
+     "sales": {
+      "$": "string"
+     },
+     "shopee": {
+      "$": "string"
+     },
+     "total": {
+      "$": "string"
+     }
+    }
+   }
+  },
+  "earned_30d": {
+   "$": "string"
+  },
+  "offers_module_online": {
+   "$": "bool"
+  },
+  "offers_waiting": {
+   "$": "number"
+  },
+  "orders_today": {
+   "$": "any"
+  },
+  "posts_24h": {
+   "$": "number"
+  },
+  "sales_30d": {
+   "$": "string"
+  },
+  "shopee_connected": {
+   "$": "bool"
+  },
+  "whatsapp_24h": {
+   "$": "number"
+  }
+ }
+}

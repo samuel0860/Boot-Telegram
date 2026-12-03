@@ -1,0 +1,78 @@
+{
+ "$": "object",
+ "keys": {
+  "current": {
+   "$": "object",
+   "keys": {
+    "daily_posts": {
+     "$": "any"
+    },
+    "key": {
+     "$": "string"
+    },
+    "limit_reached": {
+     "$": "bool"
+    },
+    "max_offer_bots": {
+     "$": "number"
+    },
+    "name": {
+     "$": "string"
+    },
+    "paid_until": {
+     "$": "any"
+    },
+    "posts_left": {
+     "$": "any"
+    },
+    "posts_today": {
+     "$": "number"
+    },
+    "price": {
+     "$": "number"
+    },
+    "whatsapp": {
+     "$": "bool"
+    }
+   }
+  },
+  "plans": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "checkout_url": {
+      "$": "any"
+     },
+     "daily_posts": {
+      "$": "number"
+     },
+     "features": {
+      "$": "list",
+      "items": {
+       "$": "string"
+      }
+     },
+     "key": {
+      "$": "string"
+     },
+     "max_offer_bots": {
+      "$": "number"
+     },
+     "name": {
+      "$": "string"
+     },
+     "price": {
+      "$": "number"
+     },
+     "tagline": {
+      "$": "string"
+     },
+     "whatsapp": {
+      "$": "bool"
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,94 @@
+{
+ "$": "object",
+ "keys": {
+  "bot_id": {
+   "$": "number"
+  },
+  "items": {
+   "$": "list",
+   "items": {
+    "$": "object",
+    "keys": {
+     "affiliate_url": {
+      "$": "string"
+     },
+     "bot_id": {
+      "$": "number"
+     },
+     "coupon": {
+      "$": "string"
+     },
+     "discount_pct": {
+      "$": "number"
+     },
+     "error": {
+      "$": "any"
+     },
+     "free_shipping": {
+      "$": "bool"
+     },
+     "headline": {
+      "$": "any"
+     },
+     "image_url": {
+      "$": "string"
+     },
+     "offer_id": {
+      "$": "number"
+     },
+     "original_price": {
+      "$": "string"
+     },
+     "posted_at": {
+      "$": "any"
+     },
+     "price": {
+      "$": "string"
+     },
+     "price_note": {
+      "$": "any"
+     },
+     "product_url": {
+      "$": "string"
+     },
+     "queued_at": {
+      "$": "any"
+     },
+     "rating": {
+      "$": "string"
+     },
+     "sold": {
+      "$": "number"
+     },
+     "status": {
+      "$": "string"
+     },
+     "store": {
+      "$": "string"
+     },
+     "store_name": {
+      "$": "string"
+     },
+     "title": {
+      "$": "string"
+     },
+     "whatsapp_status": {
+      "$": "string"
+     }
+    }
+   }
+  },
+  "page": {
+   "$": "number"
+  },
+  "pages": {
+   "$": "number"
+  },
+  "status": {
+   "$": "string"
+  },
+  "total": {
+   "$": "number"
+  }
+ }
+}
