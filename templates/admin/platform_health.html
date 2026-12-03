@@ -1,0 +1,35 @@
+{% extends "admin/base.html" %}
+{% block title %}Saúde da plataforma{% endblock %}
+{% block content %}
+<div class="page-header"><div><h1>Saúde da plataforma</h1>
+<p class="subtitle">Fila parada, buscas falhando, lojas fora do ar e WhatsApp caído, por cliente. Atualizado em {{ report.generated_at|dt }}.</p></div>
+<div class="page-actions"><a class="btn" href="/admin/platform">Voltar</a></div></div>
+
+<div class="card" style="margin-bottom:16px"><div class="card-body">
+  <b>Situação:</b>
+  {% if report.status == 'ok' %}tudo certo{% elif report.status == 'warn' %}{{ report.totals.issues }} ponto(s) de atenção{% else %}módulo de ofertas sem sinal de vida{% endif %}
+  · {{ report.totals.active_bots }} bot(s) ligado(s) · {{ report.totals.accounts }} conta(s)
+  <br>Módulo de ofertas: {{ 'online' if report.processes.offers.online else 'SEM SINAL' }}
+  · Bot de vendas: {{ 'online' if report.processes.sales.online else 'sem sinal' }}
+</div></div>
+
+<h2>Lojas fora do ar</h2>
+<div class="table-wrap"><table><thead><tr><th>Loja</th><th>Bots afetados</th></tr></thead><tbody>
+{% for s in report.stores_down %}<tr><td>{{ s.name }}</td><td>{{ s.bots|length }}</td></tr>
+{% else %}<tr><td colspan="2" class="empty">Nenhuma.</td></tr>{% endfor %}</tbody></table></div>
+
+<h2>Filas paradas</h2>
+<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Bot</th><th>Na fila</th><th>Mais antiga</th></tr></thead><tbody>
+{% for q in report.stalled_queues %}<tr><td>{{ q.account }}</td><td>{{ q.bot }}</td><td>{{ q.queued }}</td><td>{{ q.oldest_minutes }} min</td></tr>
+{% else %}<tr><td colspan="4" class="empty">Nenhuma.</td></tr>{% endfor %}</tbody></table></div>
+
+<h2>Buscas falhando ou paradas</h2>
+<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Bot</th><th>Situação</th><th>Última busca</th></tr></thead><tbody>
+{% for f in report.failing_cycles %}<tr><td>{{ f.account }}</td><td>{{ f.bot }}</td><td>{{ 'parada' if f.stuck else 'com erro' }}: {{ f.summary }}</td><td>{{ f.minutes_since if f.minutes_since is not none else '—' }} min atrás</td></tr>
+{% else %}<tr><td colspan="4" class="empty">Nenhuma.</td></tr>{% endfor %}</tbody></table></div>
+
+<h2>WhatsApp caído</h2>
+<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Bot</th><th>Estado</th></tr></thead><tbody>
+{% for w in report.whatsapp_down %}<tr><td>{{ w.account }}</td><td>{{ w.bot }}</td><td>{{ w.state }}</td></tr>
+{% else %}<tr><td colspan="3" class="empty">Nenhum.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

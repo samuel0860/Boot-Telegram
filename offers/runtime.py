@@ -24,7 +24,8 @@ from telegram.constants import ParseMode
 from telegram.error import Forbidden, RetryAfter, TelegramError
 from telegram.ext import Application
 
-from core import alert_service, error_reporter, settings_service, tenancy
+from core import alert_service, error_reporter, health, settings_service, tenancy
+from core.audit import utcnow
 from core.alert_service import OFFERS_HEARTBEAT
 from database import session_scope
 from models import Account, AccountStatus, OfferBot, TargetChannel
@@ -107,6 +108,7 @@ class OffersRuntime:
         self.bots: dict[int, BotRuntime] = {}
         self.last_heartbeat = 0.0
         self.last_error_flush = 0.0
+        self.last_health_check = 0.0
 
     # ---- Telegram: um Application (polling) por token
     async def _start_app(self, rt: BotRuntime, token: str) -> None:
@@ -206,6 +208,9 @@ class OffersRuntime:
                         wa_state = c.state(bot.wa_instance)
                 except whatsapp.WhatsAppError:
                     wa_state = "unavailable"
+            if cfg.wa_enabled and bot.wa_instance:     # o painel de saúde da equipe lê daqui (sem chamar a API)
+                with session_scope() as session:
+                    bot_service.update_state(session, bot.id, wa_state=wa_state, wa_checked_at=utcnow().isoformat())
             scope = offer_alerts.scope(bot.id)
             msgs = alert_service.alerts_to_send(offer_alerts.detect_problems(bot, wa_state, has_token), scope=scope)
             summary = offer_alerts.daily_summary(bot) if alert_service.summary_due(values, scope=scope) else None
@@ -244,6 +249,29 @@ class OffersRuntime:
             rt.last_alert_check = time.monotonic()
             await self._alerts(rt, bot, has_token)
 
+    async def _team_health(self) -> None:
+        """Avisa a equipe da plataforma (admins vinculados da conta principal) sobre fila parada, ciclo falhando,
+        loja fora do ar, WhatsApp caído ou processo sem sinal de vida. Usa o cooldown do alert_service."""
+        def _check():
+            with tenancy.use_account(tenancy.PRIMARY_ACCOUNT_ID):
+                with session_scope() as session, tenancy.unscoped():
+                    report = health.build(session)
+                msgs = alert_service.alerts_to_send(health.team_problems(report), scope="platform")
+                with session_scope() as session:
+                    admins = alert_service.admin_ids(settings_service.get_all(session))
+            return msgs, admins
+
+        msgs, admins = await run_db(_check)
+        any_app = next((rt.app for rt in self.bots.values() if rt.app is not None), None)
+        if not msgs or any_app is None:
+            return
+        for admin_id in admins:
+            for text in msgs:
+                try:
+                    await any_app.bot.send_message(admin_id, text, parse_mode=ParseMode.HTML)
+                except TelegramError:
+                    pass
+
     async def tick(self) -> None:
         loaded = await self.sync()
         for bot, token in loaded:
@@ -257,6 +285,12 @@ class OffersRuntime:
         if now - self.last_heartbeat >= HEARTBEAT_EVERY:
             self.last_heartbeat = now
             await run_db(alert_service.heartbeat, OFFERS_HEARTBEAT)
+        if now - self.last_health_check >= ALERT_EVERY:
+            self.last_health_check = now
+            try:
+                await self._team_health()
+            except Exception:  # noqa: BLE001
+                logger.exception("Erro ao checar a saúde da plataforma")
         if now - self.last_error_flush >= 60:
             self.last_error_flush = now
             any_app = next((rt.app for rt in self.bots.values() if rt.app is not None), None)

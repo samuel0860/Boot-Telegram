@@ -400,6 +400,18 @@ def app_config_view(response: Response, db: Session = Depends(get_db)):
 WEB_SESSION_PER_MINUTE = 10
 
 
+@router.get("/platform/health")
+def platform_health(user: ApiUser = Depends(api_superuser), db: Session = Depends(get_db)):
+    """Saúde da plataforma (só a equipe: administrador principal da conta da plataforma)."""
+    from core import health
+
+    own = db.get(Account, user.account_id)
+    if own is None or not own.is_platform:
+        raise err(403, "Só a equipe da plataforma pode ver isto.", "forbidden")
+    with tenancy.unscoped():
+        return health.build(db)
+
+
 class WebSessionIn(BaseModel):
     next: str = Field("/admin/", max_length=2000, description="Caminho do painel (começa com /admin/)")
 

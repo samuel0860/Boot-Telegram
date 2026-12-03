@@ -110,6 +110,16 @@ def platform_home(request: Request, admin: AdminUser = Depends(require_platform)
                   google_app=bool(settings.google_audiences), apple_app=settings.apple_login_enabled)
 
 
+@router.get("/platform/health", response_class=HTMLResponse)
+def platform_health(request: Request, admin: AdminUser = Depends(require_platform), db: Session = Depends(get_db)):
+    """Saúde da plataforma: fila parada, ciclos falhando, lojas fora do ar e WhatsApp caído, por cliente."""
+    from core import health, tenancy
+
+    with tenancy.unscoped():
+        report = health.build(db)
+    return render(request, "admin/platform_health.html", admin, report=report)
+
+
 @router.post("/platform/app")
 def platform_app(request: Request, min_version: str = Form(..., max_length=20),
                  latest_version: str = Form(..., max_length=20), store_android: str = Form("", max_length=500),
