@@ -101,12 +101,16 @@
         {{ navlink('/admin/offers/settings', 'key', 'Lojas e APIs', '/admin/offers/settings') }}
       </div>
 
+      {% if nav_account and nav_account.platform_admin %}
       {% call navgroup('sistema', 'settings', 'Sistema', ['/admin/logs', '/admin/webhooks', '/admin/admins', '/admin/account']) %}
         {{ navlink('/admin/logs', 'history', 'Histórico', '/admin/logs') }}
         {{ navlink('/admin/webhooks', 'activity', 'Webhooks', '/admin/webhooks') }}
         {% if admin.is_superuser %}{{ navlink('/admin/admins', 'shield', 'Administradores', '/admin/admins') }}{% endif %}
         {{ navlink('/admin/account', 'user', 'Minha conta', '/admin/account') }}
       {% endcall %}
+      {% else %}
+      {{ navlink('/admin/account', 'user', 'Minha conta', '/admin/account') }}
+      {% endif %}
 
       {% if nav_account and nav_account.platform_admin %}
       {{ navlink('/admin/platform', 'globe', 'Clientes da plataforma', '/admin/platform') }}
@@ -114,8 +118,9 @@
     </nav>
     <div class="sidebar-footer">
       <a href="/admin/account" class="user-chip">
-        <span class="avatar">{{ admin.username[:1]|upper }}</span>
-        <span class="user-info"><b>{{ admin.username }}</b><small>{% if nav_account %}{{ nav_account.name }} · plano {{ nav_account.plan }}{% else %}{{ 'Superusuário' if admin.is_superuser else 'Operador' }}{% endif %}</small></span>
+        {%- set display_name = (nav_account.name if nav_account and nav_account.name else admin.username) -%}
+        <span class="avatar">{{ display_name[:1]|upper }}</span>
+        <span class="user-info"><b>{{ display_name }}</b><small>{% if nav_account %}plano {{ nav_account.plan }}{% else %}{{ 'Superusuário' if admin.is_superuser else 'Operador' }}{% endif %}</small></span>
       </a>
       <form method="post" action="/admin/logout">
         <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">

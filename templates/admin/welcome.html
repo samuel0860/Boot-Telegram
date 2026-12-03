@@ -20,7 +20,7 @@
   <div class="auth-card">
     <span class="brand-mark top">{{ logo_mark() }}</span>
     <h1>Complete seu cadastro</h1>
-    <p class="subtitle">Olá, {{ admin.username }}! Confirme seus dados para liberar o painel e o app.</p>
+    <p class="subtitle">Olá, {{ nav_account.name if nav_account and nav_account.name else admin.username }}! Confirme seus dados para liberar o painel e o app.</p>
     {% for e in errors %}<div class="alert alert-error">{{ icon('alert') }}<span>{{ e }}</span></div>{% endfor %}
     <form method="post" action="/admin/welcome" class="form">{{ csrf() }}
       <label for="name">Nome completo ou razão social</label>

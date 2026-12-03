@@ -3,7 +3,7 @@
 {% from "admin/_icons.html" import icon with context %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-{% call page_header('Olá, ' ~ admin.username ~ '!', 'Seus ganhos e o que os bots estão fazendo agora.') %}
+{% call page_header('Olá, ' ~ (nav_account.name if nav_account and nav_account.name else admin.username) ~ '!', 'Seus ganhos e o que os bots estão fazendo agora.') %}
   {% if shopee %}<form method="post" action="/admin/offers/stats/shopee-refresh">{{ csrf() }}<input type="hidden" name="back" value="/admin/">
     <button class="btn btn-secondary" data-loading="Atualizando...">{{ icon('repeat') }}Atualizar</button></form>{% endif %}
   <a class="btn" href="/admin/offers">{{ icon('link') }}Postar pelo link</a>
