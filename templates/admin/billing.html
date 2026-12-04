@@ -38,7 +38,7 @@
     <td>R$ {{ '%.2f'|format((pay.paid_amount_cents or pay.amount_cents) / 100)|replace('.', ',') }}</td>
     <td>{{ {'pix': 'Pix', 'credit_card': 'Cartão'}.get(pay.capture_method, '—') }}</td>
     <td>{{ pay.period_end|dt if pay.period_end else '—' }}</td>
-    <td>{{ 'Pago' if pay.status == 'paid' else 'Estornado' if pay.status == 'refunded' else 'Aguardando' }}{% if pay.receipt_url %} · <a href="{{ pay.receipt_url }}" target="_blank" rel="noopener">comprovante</a>{% endif %}</td></tr>{% endfor %}
+    <td><span>{{ 'Pago' if pay.status == 'paid' else 'Estornado' if pay.status == 'refunded' else 'Aguardando' }}{% if pay.receipt_url %} · <a href="{{ pay.receipt_url }}" target="_blank" rel="noopener">comprovante</a>{% endif %}</span></td></tr>{% endfor %}
   </tbody></table></div>
   <p class="hint mt-2">Reembolso: fale com o suporte. O estorno é feito pela InfinitePay e o plano volta ao Grátis.</p>
 </section>

@@ -201,3 +201,24 @@ document.addEventListener("change", function (e) {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+
+/* Tabelas no celular viram cartões: cada célula ganha o nome da coluna (CSS: table.stack). */
+(function () {
+  function init() {
+    document.querySelectorAll(".table-wrap table").forEach(function (table) {
+      if (table.closest(".table-view") || table.classList.contains("keep-table")) return;
+      var heads = table.querySelectorAll("thead th");
+      if (!heads.length) return;
+      var labels = Array.prototype.map.call(heads, function (th) { return th.textContent.trim(); });
+      table.querySelectorAll("tbody tr").forEach(function (tr) {
+        Array.prototype.forEach.call(tr.children, function (td, i) {
+          if (td.tagName === "TD" && !td.hasAttribute("data-label")) td.setAttribute("data-label", labels[i] || "");
+        });
+      });
+      table.classList.add("stack");
+      table.closest(".table-wrap").classList.add("stack-wrap");
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
