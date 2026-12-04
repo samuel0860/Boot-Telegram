@@ -143,6 +143,9 @@ class Settings:
     smtp_password: str = field(default_factory=lambda: _str("SMTP_PASSWORD"))
     mail_from: str = field(default_factory=lambda: _str("MAIL_FROM"))   # ex.: ShotPromo <nao-responda@seudominio>
 
+    # Endereço do painel por cliente: /admin/<código>/... (só discrição, não é segurança). Desligue com ADMIN_PATH_CODE=0.
+    admin_path_code: bool = field(default_factory=lambda: _bool("ADMIN_PATH_CODE", True))
+
     # InfinitePay (checkout avulso dos planos: cada pagamento vale PLAN_PERIOD_DAYS dias; não há cobrança recorrente).
     # INFINITEPAY_HANDLE = InfiniteTag sem o "$". O aviso de pagamento (webhook, SEM assinatura) vai para
     # <PUBLIC_BASE_URL>/webhooks/infinitepay/<INFINITEPAY_WEBHOOK_PATH> e é sempre conferido na API antes de liberar o plano.

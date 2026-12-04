@@ -13,3 +13,4 @@ argon2-cffi==23.1.0
 cryptography==44.0.0
 tzdata==2024.2
 segno==1.6.1
+sqids==0.5.2

@@ -17,6 +17,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.sessions import SessionMiddleware
 
 from admin.auth import NotAuthenticated, SignupIncomplete
+from admin.path_middleware import AdminPathMiddleware
 from admin.routes import router as admin_router
 from admin.tenant_middleware import AccountMiddleware
 from api.v1 import router as api_router
@@ -50,6 +51,7 @@ app = FastAPI(
 
 # A ordem importa: o AccountMiddleware precisa ficar DENTRO do SessionMiddleware
 app.add_middleware(AccountMiddleware)
+app.add_middleware(AdminPathMiddleware)   # fora do AccountMiddleware, dentro da sessão
 app.add_middleware(
     SessionMiddleware,
     secret_key=settings.secret_key,

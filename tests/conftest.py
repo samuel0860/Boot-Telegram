@@ -20,6 +20,7 @@ from sqlalchemy import create_engine, text
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / ".env", override=False)
+os.environ["ADMIN_PATH_CODE"] = "0"   # os testes antigos usam /admin/...; tests/test_admin_path.py liga o código
 
 _base_url = os.environ["DATABASE_URL"]
 _parts = urlsplit(_base_url)
