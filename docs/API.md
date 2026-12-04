@@ -25,8 +25,8 @@ Público (não precisa de token). O app lê ao abrir. A resposta pode ficar em c
  "features": {"dashboard": true, "bots": true, "offers": true, "offer_import": true, "finance": true,
               "plan": true, "account": true, "google_login": true, "apple_login": true},
  "web_menu": [{"title": "Lojas e APIs", "icon": "store", "path": "/admin/offers/settings"}],
- "web_base_url": "https://bot.raizdev.com.br",
- "terms_url": "https://bot.raizdev.com.br/termos", "privacy_url": "https://bot.raizdev.com.br/privacidade"}
+ "web_base_url": "https://bot.salesstack.tech",
+ "terms_url": "https://bot.salesstack.tech/termos", "privacy_url": "https://bot.salesstack.tech/privacidade"}
 ```
 
 - Versão do app menor que `min_version`: bloqueie e mande atualizar (link de `store_urls`). Menor que `latest_version`: só avise.
@@ -278,7 +278,7 @@ Para as telas que o app não tem (os itens de `web_menu`). Precisa do token e do
 Resposta `200`:
 
 ```json
-{"url": "https://bot.raizdev.com.br/admin/app-login?t=wl_...", "expires_at": "2026-12-01T13:05:00+00:00"}
+{"url": "https://bot.salesstack.tech/admin/app-login?t=wl_...", "expires_at": "2026-12-01T13:05:00+00:00"}
 ```
 
 1. Abra a `url` no navegador (ou numa aba do app) logo em seguida.
@@ -543,7 +543,7 @@ Lista as lojas da conta (contas de afiliado usadas por todos os bots). A lista d
  "items": [
   {"key": "mercadolivre", "name": "Mercado Livre", "icon": "key", "status": "configured", "status_label": "configurado",
    "configured": true, "description": "Crie uma aplicação em developers.mercadolivre.com.br e copie o App ID e a Secret Key.",
-   "help_url": "https://bot.raizdev.com.br/admin/ajuda#mercadolivre", "notes": ["O Mercado Livre não tem API para gerar link de afiliado: ..."],
+   "help_url": "https://bot.salesstack.tech/admin/ajuda#mercadolivre", "notes": ["O Mercado Livre não tem API para gerar link de afiliado: ..."],
    "fields": [
      {"key": "ml_app_id", "label": "App ID (Client ID)", "type": "text", "max_length": 64, "keyboard": "number",
       "placeholder": "1234567890123456", "hint": null, "value": "123456"},
@@ -557,7 +557,7 @@ Lista as lojas da conta (contas de afiliado usadas por todos os bots). A lista d
    "configured": false, "fields": ["..."],
    "actions": {"save": true, "test": false, "connect": true, "disconnect": false},
    "oauth": {"connected": false, "account_name": null, "ready": true,
-             "redirect_uri": "https://bot.raizdev.com.br/admin/offers/tiktok/callback",
+             "redirect_uri": "https://bot.salesstack.tech/admin/offers/tiktok/callback",
              "steps": ["Em partner.tiktokshop.com, crie um app ...", "No app, cadastre o endereço de retorno ...", "..."]}}]}
 ```
 
@@ -602,8 +602,8 @@ Só o TikTok conecta por autorização. O Mercado Livre, a Shopee e a Amazon usa
 2. Quando `actions.connect` for `true`, mostre o botão **Conectar conta de criador** e chame `POST /stores/tiktok/connect` (corpo vazio):
 
    ```json
-   {"url": "https://bot.raizdev.com.br/admin/app-login?t=wl_...", "expires_at": "...",
-    "redirect_uri": "https://bot.raizdev.com.br/admin/offers/tiktok/callback"}
+   {"url": "https://bot.salesstack.tech/admin/app-login?t=wl_...", "expires_at": "...",
+    "redirect_uri": "https://bot.salesstack.tech/admin/offers/tiktok/callback"}
    ```
 3. Abra a `url` no navegador **logo em seguida**: vale 60 segundos e uma vez só. Ela entra no site já logado e segue para a autorização do TikTok. Depois de autorizar, o TikTok volta para o site, que conclui a conexão e mostra a tela Lojas e APIs.
 4. Quando o usuário voltar para o app, chame `GET /stores` de novo: o TikTok fica com `status: "connected"` e `oauth.account_name`.
