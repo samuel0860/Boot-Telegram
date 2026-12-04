@@ -20,6 +20,23 @@
 </div>
 {% endif %}
 
+{% if onboarding and onboarding.next %}
+<section class="card onboarding" aria-labelledby="onb-title">
+  <div class="chart-head">
+    <h2 id="onb-title">Faltam {{ onboarding.missing }} de {{ onboarding.total }} para seu bot começar a postar</h2>
+    <a class="btn btn-sm btn-secondary" href="/admin/ajuda">{{ icon('help') }}Guia rápido</a>
+  </div>
+  <div class="progress mb-3" role="progressbar" aria-valuemin="0" aria-valuemax="{{ onboarding.total }}" aria-valuenow="{{ onboarding.done }}" aria-label="Passos concluídos"><span class="w-{{ onboarding.percent }}"></span></div>
+  <ul class="steps-check">
+    {% for st in onboarding.steps %}
+    <li class="{{ 'done' if st.done }}"><span class="dot-check">{{ icon('check') if st.done else '' }}</span>
+      <div><b>{% if not st.done %}<a href="{{ st.href }}">{{ st.label }}</a>{% else %}{{ st.label }}{% endif %}</b></div></li>
+    {% endfor %}
+  </ul>
+  <a class="btn btn-lg onboarding-cta" href="{{ onboarding.next.href }}">Continuar: {{ onboarding.next.label }}</a>
+</section>
+{% endif %}
+
 {# ---------------- Blocos coloridos ---------------- #}
 {%- set today = shopee.today if shopee else none -%}
 <div class="dash-section"><span class="dash-section-ic tone-amber">{{ icon('megaphone') }}</span><div><h2>Promoções e afiliados</h2><small>Bots de ofertas: o que eles postam e quanto você ganha de comissão.</small></div></div>

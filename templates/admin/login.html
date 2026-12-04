@@ -49,7 +49,7 @@
     {% if error %}<div class="alert alert-error">{{ icon('alert') }}<span>{{ error }}</span></div>{% endif %}
     <form method="post" action="/admin/login" class="form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
-      <label for="username">E-mail</label>
+      <label for="username">E-mail ou usuário</label>
       <div class="input-wrap mb-field">{{ icon('send') }}
         <input id="username" name="username" required autocomplete="username" autofocus maxlength="255" inputmode="email"
           autocapitalize="none" spellcheck="false" placeholder="voce@email.com"></div>

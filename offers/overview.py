@@ -22,6 +22,7 @@ class Step:
     done: bool
     href: str
     optional: bool = False
+    key: str = ""      # identificador estável do passo (o app e o painel não devem depender do texto)
 
 
 @dataclass
@@ -57,13 +58,13 @@ def build(bot: OfferBot, cfg: BotConfig, stats: dict, worker_online: bool, now: 
     wa = whatsapp.wa_config(bot, cfg)
     wa_groups = bot_service.active_targets(bot, TargetChannel.WHATSAPP)
     steps = [
-        Step("Token do Telegram cadastrado", bool(bot.telegram_token), f"{base}?tab=telegram"),
-        Step("Canal ou grupo do Telegram", bool(tg), f"{base}?tab=telegram"),
+        Step("Token do Telegram cadastrado", bool(bot.telegram_token), f"{base}?tab=telegram", key="telegram_token"),
+        Step("Canal ou grupo do Telegram", bool(tg), f"{base}?tab=telegram", key="telegram_target"),
         Step("Loja ligada com a conta configurada", cfg.sources_ready and not cfg.missing_credentials(),
-             f"{base}?tab=busca"),
+             f"{base}?tab=busca", key="store"),
         Step("WhatsApp conectado com grupos", wa.ready or (cfg.wa_enabled and bool(wa_groups)),
-             f"{base}?tab=whatsapp", optional=True),
-        Step("Bot ligado", bot.is_active, base),
+             f"{base}?tab=whatsapp", optional=True, key="whatsapp"),
+        Step("Bot ligado", bot.is_active, base, key="active"),
     ]
     if not (tg or wa_groups):
         # sem Telegram, o WhatsApp vira obrigatório

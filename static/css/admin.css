@@ -1779,3 +1779,35 @@ td.empty, .empty { border-radius: 14px; font-size: 14px; }
 .mini-ic, .mini-ic.tone-amber, .mini-ic.tone-coral, .mini-ic.tone-green, .mini-ic.tone-indigo, .mini-ic.tone-violet {
   background: #00165e; color: #b9fc01; box-shadow: 0 0 0 4px rgba(1, 49, 205, .12); border-color: #fff; }
 .mini-ic:has(.icon-brand) { background: #fff; }
+
+/* ---------------------------------------------------------------------
+   Celular (360–430 px): nada de rolagem horizontal da página, toque confortável (≥ 44 px),
+   tabelas largas rolam dentro do próprio quadro, e o campo não dá zoom no iPhone.
+   --------------------------------------------------------------------- */
+html, body { max-width: 100%; overflow-x: clip; }
+img, svg, video, canvas { max-width: 100%; }
+.card, .alert, .tile, .mini-card, .page-header > * { min-width: 0; }
+pre, code, .alert span, .steps-check b, .steps-check small, td, th { overflow-wrap: anywhere; }
+.onboarding { margin-bottom: 18px; }
+.onboarding .chart-head h2 { font-size: 16px; line-height: 1.3; }
+.onboarding .steps-check a { color: inherit; }
+.onboarding-cta { margin-top: 16px; width: 100%; white-space: normal; height: auto; min-height: 46px; padding-top: 10px; padding-bottom: 10px; text-align: center; }
+@media (min-width: 721px) { .onboarding-cta { width: auto; } }
+
+@media (max-width: 720px) {
+  .btn, .btn-sm, .btn.small, button.btn, a.btn { min-height: 44px; }
+  .btn-sm, .btn.small { padding-left: 14px; padding-right: 14px; }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+  input[type=checkbox], input[type=radio] { min-height: 0; }
+  .reveal, .icon-btn, .nav-toggle, .topbar button { min-width: 44px; min-height: 44px; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  .table-wrap table { min-width: 560px; }
+  .empty-state .btn, .empty .btn { width: 100%; }
+  .dash-row, .tiles { gap: 10px; }
+}
+@media (max-width: 420px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile b { font-size: 20px; }
+  .page-actions { width: 100%; }
+  .page-actions > .btn { flex: 1 1 100%; }
+}

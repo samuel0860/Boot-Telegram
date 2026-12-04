@@ -62,7 +62,7 @@ def test_web_signup_creates_free_account_and_logs_in():
 
     with app_client() as c:   # entra com o e-mail
         page = c.get("/admin/login").text
-        assert ">E-mail</label>" in page and "seu usuário" not in page
+        assert ">E-mail ou usuário</label>" in page and "seu usuário" not in page
         r = c.post("/admin/login", data={"username": "ANA@email.com", "password": PASSWORD,
                                          "csrf_token": _csrf(c, "/admin/login")})
         assert str(r.url).endswith("/admin/")

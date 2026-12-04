@@ -331,7 +331,7 @@ Retorna os cartões da Central. Cada bot traz:
 - destinos: `telegram_targets`, `whatsapp_targets`;
 - números: `posted_24h`, `whatsapp_24h`, `queued`, `waiting`;
 - horários: `last_post_at`, `next_search_at`;
-- `setup`: passos da configuração (`done`, `required`, `steps[]`).
+- `setup`: passos da configuração (`done`, `required`, `steps[]`); cada passo traz `label`, `done`, `optional`, `href` e `key` (`telegram_token`, `telegram_target`, `store`, `whatsapp`, `active`; campo adicional, estável para o app).
 
 ### `POST /bots/{id}/toggle`
 

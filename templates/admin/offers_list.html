@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% from "admin/_macros.html" import pagination, status as badge, csrf, page_header, help, phone_post with context %}
+{% from "admin/_macros.html" import pagination, status as badge, csrf, page_header, help, phone_post, empty_state with context %}
 {% from "admin/_icons.html" import icon with context %}
 {% block title %}Ofertas{% endblock %}
 {% block content %}
@@ -102,10 +102,9 @@
     </div>
   </article>
 {% else %}
-  <div class="card empty">
-    <p><b>Nenhuma oferta nesta lista.</b></p>
-    <p class="hint mt-2">Na página do bot, clique em “Buscar ofertas agora” — ou cole um link do Mercado Livre/Shopee/Amazon na conversa com o bot no Telegram.</p>
-  </div>
+  {% call empty_state('Nenhuma oferta nesta lista.', 'Peça ao bot para buscar agora, ou cole um link do Mercado Livre, Shopee ou Amazon na conversa com o bot no Telegram.') %}
+    <a class="btn btn-lg mt-3" href="/admin/offers/bots/{{ current.id }}">{{ icon('search') }}Buscar ofertas agora</a>
+  {% endcall %}
 {% endfor %}
 </div>
 {{ pagination(pager, '/admin/offers?bot=' ~ current.id ~ '&status=' ~ status) }}

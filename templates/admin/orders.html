@@ -1,9 +1,14 @@
 {% extends "admin/base.html" %}
 {% from "admin/_icons.html" import icon with context %}
-{% from "admin/_macros.html" import pagination, status as tag, filters with context %}
+{% from "admin/_macros.html" import pagination, status as tag, filters, empty_state with context %}
 {% block title %}Pedidos{% endblock %}
 {% block content %}
 <div class="page-header"><div><h1>Pedidos</h1><p class="subtitle">Pedidos criados no bot e o status de pagamento e entrega.</p></div><div class="page-actions"></div></div>
+{% if not orders and not status %}
+{% call empty_state('Nenhum pedido ainda.', 'Os pedidos aparecem aqui quando alguém compra pelo seu bot de vendas.') %}
+  <a class="btn btn-lg mt-3" href="/admin/sales-bot">{{ icon('send') }}Ver o bot de vendas</a>
+{% endcall %}
+{% else %}
 {{ filters('/admin/orders', status, statuses) }}
 <div class="table-wrap"><table>
   <thead><tr><th>#</th><th>Código</th><th>Usuário</th><th>Plano</th><th>Valor</th><th>Status</th><th>Criado</th><th>Pago</th><th>Entrega</th></tr></thead>
@@ -25,4 +30,5 @@
   </tbody>
 </table></div>
 {{ pagination(pager, '/admin/orders?status=' ~ status) }}
+{% endif %}
 {% endblock %}

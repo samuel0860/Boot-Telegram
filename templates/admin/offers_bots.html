@@ -1,5 +1,5 @@
 {% extends "admin/base.html" %}
-{% from "admin/_macros.html" import csrf, page_header, help with context %}
+{% from "admin/_macros.html" import csrf, page_header, help, empty_state with context %}
 {% from "admin/_icons.html" import icon with context %}
 {% block title %}Central dos bots{% endblock %}
 {% block content %}
@@ -93,10 +93,9 @@
     </footer>
   </article>
 {% else %}
-  <div class="card empty">
-    <p><b>Nenhum bot de promoção ainda.</b></p>
-    <p class="hint mt-2">Crie o primeiro abaixo. Exemplo: “Ofertas Tech” para os grupos de tecnologia, “Ofertas Casa” para os de casa.</p>
-  </div>
+  {% call empty_state('Nenhum bot de promoção ainda.', 'Crie o primeiro: ele busca ofertas e posta nos seus canais. Exemplo: “Ofertas Tech” para os grupos de tecnologia.') %}
+    {% if admin.is_superuser %}<a class="btn btn-lg mt-3" href="#novo">{{ icon('plus') }}Criar meu primeiro bot</a>{% endif %}
+  {% endcall %}
 {% endfor %}
 </div>
 

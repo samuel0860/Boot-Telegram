@@ -4,7 +4,10 @@ O que é apagado (prazos no .env; 0 = nunca apagar):
 - access_logs com mais de LOG_RETENTION_DAYS dias (histórico de ações, IPs);
 - webhook_events com mais de WEBHOOK_RETENTION_DAYS dias (cópia das notificações);
 - payments.raw_response de pagamentos antigos (resposta bruta do provedor),
-  mantendo o pagamento em si — ele é registro financeiro.
+  mantendo o pagamento em si — ele é registro financeiro;
+- payments.pix_qr_code_base64 (imagem do QR Code, alguns KB por cobrança) de cobranças que já não estão
+  pendentes e têm mais de PIX_QR_DAYS dias: depois de paga, vencida ou cancelada ela não serve mais.
+  Mantém o "copia e cola" (texto pequeno) e todo o registro financeiro. Assim o banco pequeno não incha.
 
 Pedidos, pagamentos e acessos NÃO são apagados: são registros de venda que a
 legislação fiscal/contábil pode exigir. Para excluir os dados de um cliente que
@@ -21,10 +24,11 @@ from sqlalchemy import delete, update
 from config import settings
 from core.audit import log_event, utcnow
 from database import session_scope
-from models import AccessLog, Payment, User, WebhookEvent
+from models import AccessLog, Payment, PaymentStatus, User, WebhookEvent
 
 logger = logging.getLogger(__name__)
 BATCH = 5000
+PIX_QR_DAYS = 30      # imagem do QR Code de cobrança não pendente: apaga depois disso
 
 
 @dataclass
@@ -32,10 +36,11 @@ class PurgeResult:
     logs: int = 0
     webhooks: int = 0
     payment_raw: int = 0
+    pix_qr: int = 0
 
     @property
     def total(self) -> int:
-        return self.logs + self.webhooks + self.payment_raw
+        return self.logs + self.webhooks + self.payment_raw + self.pix_qr
 
 
 def purge_old_records() -> PurgeResult:
@@ -52,12 +57,17 @@ def purge_old_records() -> PurgeResult:
             result.payment_raw = session.execute(
                 update(Payment).where(Payment.created_at < cutoff, Payment.raw_response.is_not(None))
                 .values(raw_response=None)).rowcount or 0
+        qr_cutoff = now - timedelta(days=PIX_QR_DAYS)
+        result.pix_qr = session.execute(
+            update(Payment).where(Payment.status != PaymentStatus.PENDING, Payment.created_at < qr_cutoff,
+                                  Payment.pix_qr_code_base64.is_not(None))
+            .values(pix_qr_code_base64=None)).rowcount or 0
         if result.total:
             log_event(session, "retention_purge", logs=result.logs, webhooks=result.webhooks,
-                      payment_raw=result.payment_raw)
+                      payment_raw=result.payment_raw, pix_qr=result.pix_qr)
     if result.total:
-        logger.info("Retenção (LGPD): %s logs, %s webhooks e %s respostas brutas apagados",
-                    result.logs, result.webhooks, result.payment_raw)
+        logger.info("Retenção (LGPD): %s logs, %s webhooks, %s respostas brutas e %s QR Codes apagados",
+                    result.logs, result.webhooks, result.payment_raw, result.pix_qr)
     return result
 
 

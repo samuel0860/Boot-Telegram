@@ -586,7 +586,8 @@ def bots(user: ApiUser = Depends(api_user), db: Session = Depends(get_db)):
             "queued": c.stats.get("queued", 0), "waiting": c.stats.get("new", 0),
             "last_post_at": iso(c.last_post_at), "next_search_at": iso(c.next_search_at),
             "setup": {"done": c.done_steps, "required": c.required_steps,
-                      "steps": [{"label": s.label, "done": s.done, "optional": s.optional} for s in c.steps]},
+                      "steps": [{"key": s.key, "label": s.label, "done": s.done, "optional": s.optional}
+                                for s in c.steps]},
         })
     return {"offers_module_online": online, "items": items}
 

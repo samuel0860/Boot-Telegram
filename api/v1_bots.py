@@ -176,7 +176,8 @@ def _detail(db: Session, bot: OfferBot, user: ApiUser, *, live_whatsapp: bool = 
                   "waiting": stats["new"], "posted": stats["posted"], "discarded": stats["discarded"],
                   "failed": stats["failed"], "whatsapp_pending": stats["wa_pending"]},
         "setup": {"done": ov.done_steps, "required": ov.required_steps,
-                  "steps": [{"label": s.label, "done": s.done, "optional": s.optional, "section": _section(s.href)}
+                  "steps": [{"key": s.key, "label": s.label, "done": s.done, "optional": s.optional,
+                     "section": _section(s.href)}
                             for s in ov.steps]},
         "checklist": [{"key": k, "label": label, "done": bool(done), "optional": opt, "section": sec}
                       for k, label, done, opt, sec in checklist],
