@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Troca o Caddy pelo Nginx no host da VPS. Rodar como root, na VPS, dentro desta pasta:
-#   CERTBOT_EMAIL=voce@exemplo.com bash instalar-nginx.sh
+#   bash instalar-nginx.sh
 # Pode rodar de novo depois: ele só ativa os sites cujo DNS já aponta para este servidor.
 set -euo pipefail
 cd "$(dirname "$0")"
-EMAIL="${CERTBOT_EMAIL:?Defina CERTBOT_EMAIL (e-mail para avisos de vencimento do certificado)}"
+# E-mail dos avisos de vencimento do certificado: fica no arquivo email.txt ao lado deste script
+# (só na VPS, fora do Git). Também aceita CERTBOT_EMAIL=... se preferir.
+EMAIL="${CERTBOT_EMAIL:-$(cat email.txt 2>/dev/null || true)}"
+[ -n "$EMAIL" ] || { echo "Crie o arquivo email.txt com o seu e-mail (ex.: echo voce@exemplo.com > email.txt)"; exit 1; }
 
 # arquivo -> domínios do certificado (o primeiro nome é o que dá nome à pasta do certificado)
 declare -A SITES=(
