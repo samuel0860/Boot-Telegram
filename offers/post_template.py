@@ -48,7 +48,7 @@ PLACEHOLDERS: dict[str, str] = {
     "link": "Link de afiliado (ou do produto)",
     "frete": "“Frete grátis” quando houver",
     "rodape": "Rodapé configurado no painel",
-    "loja": "Loja da oferta (Mercado Livre, Shopee, Amazon ou TikTok Shop)",
+    "loja": "Loja da oferta (Mercado Livre, Shopee, Amazon, TikTok Shop ou AliExpress)",
     "prova": "Prova social, quando a loja informa: “⭐ 4,8 · +1,5 mil vendidos”",
     "nota": "Nota do produto, se houver (ex.: 4,8)",
     "vendidos": "Quantidade vendida, se houver (ex.: +1,5 mil vendidos)",
@@ -97,7 +97,7 @@ class PostData:
 # Chamada automática
 # --------------------------------------------------------------------------- #
 STORE_PREP = {"Mercado Livre": "NO MERCADO LIVRE", "Shopee": "NA SHOPEE", "Amazon": "NA AMAZON",
-              "TikTok Shop": "NO TIKTOK SHOP"}
+              "TikTok Shop": "NO TIKTOK SHOP", "AliExpress": "NA ALIEXPRESS"}
 # Formatos com desconto ({n} = nome curto do produto, {d} = desconto). Sem artigo antes do
 # produto (no/na), que dependeria do gênero da palavra.
 WITH_DISCOUNT = (

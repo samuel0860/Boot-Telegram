@@ -13,7 +13,8 @@ from offers import bots as bot_service
 from offers import post_template, tracking
 from offers.config import BotConfig
 
-STORE_LABELS = {"mercadolivre": "Mercado Livre", "shopee": "Shopee", "amazon": "Amazon", "tiktok": "TikTok Shop"}
+STORE_LABELS = {"mercadolivre": "Mercado Livre", "shopee": "Shopee", "amazon": "Amazon", "tiktok": "TikTok Shop",
+                "aliexpress": "AliExpress"}
 
 
 def post_data(offer: PromoOffer, link: str | None = None) -> post_template.PostData:

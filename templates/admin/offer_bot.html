@@ -263,6 +263,7 @@
         <label class="pill"><input type="checkbox" name="src_shopee" value="1" {{ 'checked' if cfg.use_shopee }}><span>Shopee{% if not cfg.shopee_credentials_ok %} <small>· sem credenciais</small>{% endif %}</span></label>
         <label class="pill"><input type="checkbox" name="src_amazon" value="1" {{ 'checked' if cfg.use_amazon }}><span>Amazon{% if not cfg.amazon_credentials_ok %} <small>· sem credenciais</small>{% endif %}</span></label>
         <label class="pill"><input type="checkbox" name="src_tiktok" value="1" {{ 'checked' if cfg.use_tiktok }}><span>TikTok Shop{% if not cfg.tiktok_credentials_ok %} <small>· não conectado</small>{% endif %}</span></label>
+        <label class="pill"><input type="checkbox" name="src_aliexpress" value="1" {{ 'checked' if cfg.use_aliexpress }}><span>AliExpress{% if not cfg.aliexpress_credentials_ok %} <small>· sem credenciais</small>{% endif %}</span></label>
       </div>
     </section>
     <section class="card">
@@ -326,6 +327,15 @@
         <label>Ordenar por
           <select name="tiktok_sort">{% for key, label in tiktok_sorts.items() %}<option value="{{ key }}" {{ 'selected' if cfg.tiktok_sort == key }}>{{ label }}</option>{% endfor %}</select></label>
         <label>Comissão mínima <small>%</small><input name="tiktok_min_commission" value="{{ cfg.tiktok_min_commission }}" inputmode="numeric"></label>
+      </div>
+    </section>
+    <section class="card">
+      <h2 class="mb-3">O que buscar na AliExpress</h2>
+      <p class="hint mb-3">Busca por palavras-chave. O link vem da API já com o <b>seu Tracking ID</b>; o desconto mínimo é aplicado pelo bot depois da busca. Sem nada preenchido, procura “oferta”.</p>
+      <div class="grid2">
+        <label>Palavras-chave <small>até 10, separadas por vírgula</small><input name="aliexpress_keywords" value="{{ values.aliexpress_keywords }}" placeholder="fone bluetooth, relógio inteligente"></label>
+        <label>Ordenar por
+          <select name="aliexpress_sort">{% for key, label in aliexpress_sorts.items() %}<option value="{{ key }}" {{ 'selected' if cfg.aliexpress_sort == key }}>{{ label }}</option>{% endfor %}</select></label>
       </div>
     </section>
     <section class="card">

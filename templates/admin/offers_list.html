@@ -40,7 +40,7 @@
     </a>
     <div class="info">
       <div class="offer-top">
-        <span class="badge badge-store-{{ o.platform }}">{{ {'shopee': 'Shopee', 'amazon': 'Amazon', 'tiktok': 'TikTok Shop'}.get(o.platform, 'Mercado Livre') }}</span>
+        <span class="badge badge-store-{{ o.platform }}">{{ {'shopee': 'Shopee', 'amazon': 'Amazon', 'tiktok': 'TikTok Shop', 'aliexpress': 'AliExpress'}.get(o.platform, 'Mercado Livre') }}</span>
         {{ badge(p.status.value) }}
         {% set wa = {'pending': ('WhatsApp: na fila', 'warn'), 'sent': ('WhatsApp: enviada', 'ok'), 'failed': ('WhatsApp: falhou', 'danger'), 'skipped': ('WhatsApp: expirou', 'muted')} %}
         {% if p.wa_status.value in wa %}<span class="badge badge-{{ wa[p.wa_status.value][1] }}"><span class="dot"></span>{{ wa[p.wa_status.value][0] }}</span>{% endif %}

@@ -58,7 +58,8 @@ from models import (
 
 router = APIRouter(prefix="/api/v1", tags=["app"])
 PAGE_SIZE = 20
-STORE_NAMES = {"shopee": "Shopee", "mercadolivre": "Mercado Livre", "amazon": "Amazon", "tiktok": "TikTok Shop"}
+STORE_NAMES = {"shopee": "Shopee", "mercadolivre": "Mercado Livre", "amazon": "Amazon", "tiktok": "TikTok Shop",
+               "aliexpress": "AliExpress"}
 
 
 def money(value) -> str | None:

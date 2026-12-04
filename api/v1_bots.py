@@ -145,7 +145,7 @@ def _detail(db: Session, bot: OfferBot, user: ApiUser, *, live_whatsapp: bool = 
     else:
         hint = "complete os blocos com “!”" if not fl["ready"] else "ligue para começar a publicar"
     checklist = (
-        ("store_account", "Loja configurada (Mercado Livre, Shopee, Amazon ou TikTok Shop)", cfg.sources_ready,
+        ("store_account", "Loja configurada (Mercado Livre, Shopee, Amazon, TikTok Shop ou AliExpress)", cfg.sources_ready,
          False, "store_accounts"),
         ("telegram_token", "Token do Telegram (bot próprio no @BotFather)", bot.telegram_username, False, "telegram"),
         ("telegram_target", "Canal/grupo do Telegram cadastrado", any(t.is_active for t in tg), False, "telegram"),
@@ -157,7 +157,8 @@ def _detail(db: Session, bot: OfferBot, user: ApiUser, *, live_whatsapp: bool = 
     stores = (("shopee", "Shopee", cfg.use_shopee, cfg.shopee_credentials_ok),
               ("mercadolivre", "Mercado Livre", cfg.use_mercadolivre, cfg.credentials_ok),
               ("amazon", "Amazon", cfg.use_amazon, cfg.amazon_credentials_ok),
-              ("tiktok", "TikTok Shop", cfg.use_tiktok, cfg.tiktok_credentials_ok))
+              ("tiktok", "TikTok Shop", cfg.use_tiktok, cfg.tiktok_credentials_ok),
+              ("aliexpress", "AliExpress", cfg.use_aliexpress, cfg.aliexpress_credentials_ok))
     return {
         "id": bot.id, "name": bot.name, "is_active": bot.is_active, "created_at": iso(bot.created_at),
         "can_edit": user.is_superuser,
@@ -219,7 +220,8 @@ def bot_options(user: ApiUser = Depends(api_user), db: Session = Depends(get_db)
     count = db.scalar(select(func.count()).select_from(OfferBot)) or 0
     store_cfg = offer_config.parse({}, **bot_service.store_kwargs(settings_service.get_all(db)))
     ready = {"shopee": store_cfg.shopee_credentials_ok, "mercadolivre": store_cfg.credentials_ok,
-             "amazon": store_cfg.amazon_credentials_ok, "tiktok": store_cfg.tiktok_credentials_ok}
+             "amazon": store_cfg.amazon_credentials_ok, "tiktok": store_cfg.tiktok_credentials_ok,
+             "aliexpress": store_cfg.aliexpress_credentials_ok}
     full = count >= plan.max_offer_bots
     return {
         "can_edit": user.is_superuser,
@@ -549,7 +551,8 @@ def bot_test(bot_id: int, user: ApiUser = Depends(api_superuser), db: Session = 
     """Testa a conexão com as lojas ligadas no bot (mesmo teste do botão “Testar lojas”)."""
     cfg = bot_service.config_for(db, _bot(db, bot_id))
     db.rollback()
-    results = views._test_stores(cfg, cfg.use_mercadolivre, cfg.use_shopee, cfg.use_amazon, cfg.use_tiktok)
+    results = views._test_stores(cfg, cfg.use_mercadolivre, cfg.use_shopee, cfg.use_amazon, cfg.use_tiktok,
+                                cfg.use_aliexpress)
     return {"ok": all(r["ok"] for r in results), "results": results}
 
 

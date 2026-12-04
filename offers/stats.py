@@ -16,7 +16,8 @@ from models import OfferBot, OfferPost, OfferStatus, PromoOffer
 from offers.config import TZ
 from offers.phrases import category_for
 
-STORES = (("mercadolivre", "Mercado Livre"), ("shopee", "Shopee"), ("amazon", "Amazon"), ("tiktok", "TikTok Shop"))
+STORES = (("mercadolivre", "Mercado Livre"), ("shopee", "Shopee"), ("amazon", "Amazon"), ("tiktok", "TikTok Shop"),
+          ("aliexpress", "AliExpress"))
 PERIODS = (7, 30, 90)
 MAX_TYPES = 8
 

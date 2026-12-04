@@ -1,6 +1,6 @@
 """Configuração de cada bot de ofertas (guardada em JSON em offer_bots.config).
 
-As credenciais das lojas (Mercado Livre, Shopee e Amazon) são do MÓDULO — uma conta de
+As credenciais das lojas (Mercado Livre, Shopee, Amazon, TikTok Shop e AliExpress) são do MÓDULO — uma conta de
 cada para todos os bots — e ficam em app_settings, com os segredos criptografados.
 Cada bot escolhe de quais lojas busca ofertas.
 """
@@ -55,6 +55,10 @@ DEFAULT_CONFIG: dict[str, str] = {
     "tiktok_keywords": "",
     "tiktok_sort": "commission_rate",  # commission_rate | units_sold | product_sales_price | commission
     "tiktok_min_commission": "0",      # comissão mínima em %
+    # AliExpress (API de afiliados)
+    "src_aliexpress": "0",
+    "aliexpress_keywords": "",
+    "aliexpress_sort": "orders",       # relevance | orders | price_asc | price_desc | commission
     # Texto do post
     "template": "",                    # vazio = modelo padrão
     "default_headline": "",            # vazio = chamada automática (produto + desconto)
@@ -186,6 +190,20 @@ class BotConfig:
     tiktok_keywords: list[str] = field(default_factory=list)
     tiktok_sort: str = "commission_rate"
     tiktok_min_commission: int = 0
+    use_aliexpress: bool = False
+    aliexpress_key: str = ""
+    aliexpress_secret: str = ""
+    aliexpress_tracking: str = ""
+    aliexpress_keywords: list[str] = field(default_factory=list)
+    aliexpress_sort: str = "orders"
+
+    @property
+    def aliexpress_credentials_ok(self) -> bool:
+        return bool(self.aliexpress_key and self.aliexpress_secret and self.aliexpress_tracking)
+
+    @property
+    def aliexpress_ready(self) -> bool:
+        return self.use_aliexpress and self.aliexpress_credentials_ok
 
     @property
     def tiktok_credentials_ok(self) -> bool:
@@ -223,12 +241,14 @@ class BotConfig:
 
     @property
     def any_store(self) -> bool:
-        return self.use_mercadolivre or self.use_shopee or self.use_amazon or self.use_tiktok
+        return self.use_mercadolivre or self.use_shopee or self.use_amazon or self.use_tiktok \
+            or self.use_aliexpress
 
     @property
     def sources_ready(self) -> bool:
         """Pelo menos uma loja ligada e com credenciais."""
-        return self.ml_ready or self.shopee_ready or self.amazon_ready or self.tiktok_ready
+        return self.ml_ready or self.shopee_ready or self.amazon_ready or self.tiktok_ready \
+            or self.aliexpress_ready
 
     def missing_credentials(self) -> list[str]:
         missing = []
@@ -240,6 +260,8 @@ class BotConfig:
             missing.append("Amazon")
         if self.use_tiktok and not self.tiktok_credentials_ok:
             missing.append("TikTok Shop")
+        if self.use_aliexpress and not self.aliexpress_credentials_ok:
+            missing.append("AliExpress")
         return missing
 
     def is_active_time(self, now_local: time) -> bool:
@@ -256,6 +278,9 @@ class BotConfig:
 TIKTOK_SORTS = {"commission_rate": "Maior % de comissão", "commission": "Maior comissão em R$",
                 "units_sold": "Mais vendidos", "product_sales_price": "Menor preço"}
 
+ALIEXPRESS_SORTS = {"orders": "Mais vendidos", "commission": "Maior comissão", "relevance": "Relevância",
+                    "price_asc": "Menor preço", "price_desc": "Maior preço"}
+
 
 def merged(raw: dict | None) -> dict[str, str]:
     values = dict(DEFAULT_CONFIG)
@@ -268,7 +293,8 @@ def merged(raw: dict | None) -> dict[str, str]:
 def parse(raw: dict | None, *, enabled: bool = False, app_id: str = "", secret_key: str = "",
           shopee_app_id: str = "", shopee_secret: str = "", amazon_id: str = "", amazon_secret: str = "",
           amazon_tag: str = "", amazon_version: str = "3.1", tiktok_app_key: str = "",
-          tiktok_app_secret: str = "", tiktok_connected: bool = False) -> BotConfig:
+          tiktok_app_secret: str = "", tiktok_connected: bool = False,
+          aliexpress_key: str = "", aliexpress_secret: str = "", aliexpress_tracking: str = "") -> BotConfig:
     v = merged(raw)
     start, end = parse_hours(v["active_hours"])
     return BotConfig(
@@ -321,6 +347,12 @@ def parse(raw: dict | None, *, enabled: bool = False, app_id: str = "", secret_k
         tiktok_keywords=split_list(v["tiktok_keywords"])[:10],
         tiktok_sort=v["tiktok_sort"] if v["tiktok_sort"] in TIKTOK_SORTS else "commission_rate",
         tiktok_min_commission=_int(v["tiktok_min_commission"], 0, 0, 80),
+        use_aliexpress=v["src_aliexpress"] == "1",
+        aliexpress_key=aliexpress_key.strip(),
+        aliexpress_secret=aliexpress_secret.strip(),
+        aliexpress_tracking=aliexpress_tracking.strip(),
+        aliexpress_keywords=split_list(v["aliexpress_keywords"])[:10],
+        aliexpress_sort=v["aliexpress_sort"] if v["aliexpress_sort"] in ALIEXPRESS_SORTS else "orders",
         amazon_id=amazon_id.strip(),
         amazon_secret=amazon_secret.strip(),
         amazon_tag=amazon_tag.strip(),

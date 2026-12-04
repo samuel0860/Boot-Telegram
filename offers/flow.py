@@ -48,6 +48,7 @@ def build(bot: OfferBot, cfg: BotConfig, plan, values: dict) -> dict:
         Store("mercadolivre", "Mercado Livre", "ML", cfg.use_mercadolivre, cfg.credentials_ok, "M. Livre"),
         Store("amazon", "Amazon", "a", cfg.use_amazon, cfg.amazon_credentials_ok, "Amazon"),
         Store("tiktok", "TikTok Shop", "T", cfg.use_tiktok, cfg.tiktok_credentials_ok, "TikTok"),
+        Store("aliexpress", "AliExpress", "Ali", cfg.use_aliexpress, cfg.aliexpress_credentials_ok, "AliExpress"),
     ]
     on = [s for s in stores if s.on]
     missing = [s.name for s in on if not s.ready]

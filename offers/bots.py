@@ -56,6 +56,8 @@ def store_kwargs(values: dict[str, str]) -> dict[str, str]:
         "amazon_tag": values.get("amazon_partner_tag", ""), "amazon_version": values.get("amazon_version", "3.1"),
         "tiktok_app_key": values.get("tiktok_app_key", ""), "tiktok_app_secret": values.get("tiktok_app_secret", ""),
         "tiktok_connected": bool(values.get("tiktok_refresh_token")),
+        "aliexpress_key": values.get("aliexpress_app_key", ""), "aliexpress_secret": values.get("aliexpress_app_secret", ""),
+        "aliexpress_tracking": values.get("aliexpress_tracking_id", ""),
     }
 
 

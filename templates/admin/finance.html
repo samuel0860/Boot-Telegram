@@ -73,7 +73,7 @@
     {% if f.published %}
     <div class="table-wrap"><table>
       <thead><tr><th>Oferta</th><th>Loja</th><th class="num">Posts</th></tr></thead>
-      <tbody>{% for title, platform, n in f.published %}<tr><td>{{ title }}</td><td><span class="badge badge-store-{{ platform }}">{{ {'shopee': 'Shopee', 'amazon': 'Amazon', 'tiktok': 'TikTok Shop'}.get(platform, 'Mercado Livre') }}</span></td><td class="num">{{ n }}</td></tr>{% endfor %}</tbody>
+      <tbody>{% for title, platform, n in f.published %}<tr><td>{{ title }}</td><td><span class="badge badge-store-{{ platform }}">{{ {'shopee': 'Shopee', 'amazon': 'Amazon', 'tiktok': 'TikTok Shop', 'aliexpress': 'AliExpress'}.get(platform, 'Mercado Livre') }}</span></td><td class="num">{{ n }}</td></tr>{% endfor %}</tbody>
     </table></div>
     {% else %}<p class="empty-chart">Nenhum post no período.</p>{% endif %}
   </section>

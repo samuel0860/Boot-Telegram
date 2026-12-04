@@ -27,6 +27,7 @@ from database import session_scope
 from models import OfferBot, OfferPost, OfferStatus, PromoOffer, TargetChannel, WaStatus
 from offers import bots as bot_service
 from offers import diversity, price_history, resilience
+from offers.aliexpress import AliExpressAuthError, AliExpressClient, AliExpressError
 from offers.amazon import AmazonAuthError, AmazonClient, AmazonError
 from offers.config import BotConfig
 from offers.mercadolivre import MercadoLivreClient, MLAuthError, MLError, MLProduct, Product
@@ -63,6 +64,13 @@ def default_tiktok_factory(cfg: BotConfig) -> TikTokClient:
 
 
 TikTokFactory = Callable[[BotConfig], TikTokClient]
+
+
+def default_aliexpress_factory(cfg: BotConfig) -> AliExpressClient:
+    return AliExpressClient(cfg.aliexpress_key, cfg.aliexpress_secret, cfg.aliexpress_tracking)
+
+
+AliExpressFactory = Callable[[BotConfig], AliExpressClient]
 
 
 # --------------------------------------------------------------------------- #
@@ -366,10 +374,26 @@ def collect_tiktok(client: TikTokClient, cfg: BotConfig, result: CycleResult) ->
     return list(products.values())
 
 
+def collect_aliexpress(client: AliExpressClient, cfg: BotConfig, result: CycleResult) -> list[Product]:
+    """Ofertas da AliExpress por palavra-chave; o link já vem com o SEU Tracking ID."""
+    products: dict[str, Product] = {}
+    searches = [(f"aliexpress:{kw}"[:100], kw) for kw in cfg.aliexpress_keywords] or [("aliexpress:ofertas", "oferta")]
+    for name, keywords in searches:
+        try:
+            for p in client.search(keywords=keywords, sort=cfg.aliexpress_sort, source=name):
+                products.setdefault(p.external_id, p)
+        except AliExpressAuthError:
+            raise
+        except AliExpressError as exc:
+            result.errors.append(f"{name}: {exc}")
+    return list(products.values())
+
+
 MISSING_MSG = {
     "Mercado Livre": "Configure o App ID e a Secret Key do Mercado Livre em Ofertas → Lojas e APIs.",
     "Shopee": "Configure o AppID e a Senha da Shopee em Ofertas → Lojas e APIs.",
     "Amazon": "Configure o Credential ID, o Secret e o Partner Tag da Amazon em Ofertas → Lojas e APIs.",
+    "AliExpress": "Configure a App Key, o App Secret e o Tracking ID da AliExpress em Ofertas → Lojas e APIs.",
     "TikTok Shop": "Cadastre o app do TikTok Shop e conecte a sua conta de criador em Ofertas → Lojas e APIs.",
 }
 
@@ -377,7 +401,8 @@ MISSING_MSG = {
 def run_cycle(bot_id: int, client_factory: ClientFactory = default_client_factory, *,
               shopee_factory: ShopeeFactory = default_shopee_factory,
               amazon_factory: AmazonFactory = default_amazon_factory,
-              tiktok_factory: TikTokFactory | None = None, triggered_by: str = "bot") -> CycleResult:
+              tiktok_factory: TikTokFactory | None = None, aliexpress_factory: AliExpressFactory | None = None,
+              triggered_by: str = "bot") -> CycleResult:
     """Executa um ciclo completo do bot (todas as lojas ligadas nele).
 
     Nunca lança exceção: erros vão em result.errors.
@@ -391,11 +416,14 @@ def run_cycle(bot_id: int, client_factory: ClientFactory = default_client_factor
         return result
     with tenancy.use_account(account_id):     # tudo o que o ciclo gravar pertence à conta do bot
         return _run_cycle(bot_id, client_factory, shopee_factory=shopee_factory, amazon_factory=amazon_factory,
-                          tiktok_factory=tiktok_factory or default_tiktok_factory, triggered_by=triggered_by)
+                          tiktok_factory=tiktok_factory or default_tiktok_factory,
+                          aliexpress_factory=aliexpress_factory or default_aliexpress_factory,
+                          triggered_by=triggered_by)
 
 
 def _run_cycle(bot_id: int, client_factory: ClientFactory, *, shopee_factory: ShopeeFactory,
-               amazon_factory: AmazonFactory, tiktok_factory: TikTokFactory, triggered_by: str) -> CycleResult:
+               amazon_factory: AmazonFactory, tiktok_factory: TikTokFactory,
+               aliexpress_factory: AliExpressFactory, triggered_by: str) -> CycleResult:
     result = CycleResult()
     with session_scope() as session:
         bot = session.get(OfferBot, bot_id)
@@ -434,6 +462,8 @@ def _run_cycle(bot_id: int, client_factory: ClientFactory, *, shopee_factory: Sh
     run_store("shopee", "Shopee", cfg.shopee_ready, shopee_factory, collect_shopee, ShopeeError)
     run_store("amazon", "Amazon", cfg.amazon_ready, amazon_factory, collect_amazon, AmazonError)
     run_store("tiktok", "TikTok Shop", cfg.tiktok_ready, tiktok_factory, collect_tiktok, TikTokError)
+    run_store("aliexpress", "AliExpress", cfg.aliexpress_ready, aliexpress_factory, collect_aliexpress,
+              AliExpressError)
     if products:
         try:
             # só manda para a fila automaticamente se o bot estiver ligado

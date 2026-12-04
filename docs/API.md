@@ -358,8 +358,8 @@ Regras gerais:
 O app não tem listas fixas: lojas, categorias, ordenações, limites, textos de ajuda e marcadores do modelo vêm daqui. Principais chaves:
 - `can_edit`, `plan` (`key`, `name`, `max_offer_bots`, `whatsapp`, `daily_posts`);
 - `bots`: `count`, `max`, `can_create`, `limit_message` (texto quando o plano não permite mais bots), `name_max_length`;
-- `stores[]`: `key` (`shopee`, `mercadolivre`, `amazon`, `tiktok`), `name`, `short`, `label`, `account_ready` (a conta da loja está cadastrada), `missing_message`, `settings_web_path`;
-- `ml_categories[]` (`id`, `name`), `modes[]`, `rank_by[]` (`value`, `label`, `help`), `sorts.shopee|amazon|tiktok[]` (`value`, `label`);
+- `stores[]`: `key` (`shopee`, `mercadolivre`, `amazon`, `tiktok`, `aliexpress`), `name`, `short`, `label`, `account_ready` (a conta da loja está cadastrada), `missing_message`, `settings_web_path`;
+- `ml_categories[]` (`id`, `name`), `modes[]`, `rank_by[]` (`value`, `label`, `help`), `sorts.shopee|amazon|tiktok|aliexpress[]` (`value`, `label`);
 - `fields.search`: `int` (com `label`, `unit`, `min`, `max`, `default`, `help`), `price`, `bool`, `list` (`max_items`, `max_chars`, `pattern`, `placeholder`), `choice` (`values`), `active_hours`; `fields.whatsapp` (limites do ritmo); `fields.template`;
 - `template`: `default_template`, `placeholders[]` (`name`, `token`, `description`), `formatting[]`, `rules[]`;
 - `copy_groups[]` (`key`, `label`, `default`), `telegram` (passos do @BotFather, exemplos e limites), `whatsapp` (passos para ler o QR, nomes dos estados, `poll_seconds`, `qr_refresh_seconds`, `max_groups`), `offer_statuses[]`, `offer_targets[]`, `offer_fields`, `help` (pausar todos, copiar, excluir, buscar agora).
@@ -405,8 +405,11 @@ Mande só os campos que mudaram. Os nomes, limites e opções estão em `GET /bo
  "skip_fake": true, "rank_by": "discount", "track_links": false, "ml_require_affiliate": true,
  "categories": ["MLB1051"], "keywords": ["air fryer"], "shopee_keywords": [], "shopee_categories": ["100636"],
  "shopee_sort": "sales", "amazon_keywords": [], "amazon_nodes": [], "amazon_sort": "featured",
- "tiktok_keywords": [], "tiktok_sort": "commission_rate", "tiktok_min_commission": 0}
+ "tiktok_keywords": [], "tiktok_sort": "commission_rate", "tiktok_min_commission": 0,
+ "aliexpress_keywords": [], "aliexpress_sort": "orders"}
 ```
+
+`aliexpress_sort`: `orders` (mais vendidos), `commission`, `relevance`, `price_asc` ou `price_desc`. `stores` aceita também a chave `aliexpress`.
 
 - `active_hours` vazio = 24 horas. Listas de palavras-chave: até 10 itens.
 - `diverse` (Produtos diversos): não publica itens iguais ou parecidos (nome com quase as mesmas palavras, de qualquer
@@ -561,7 +564,7 @@ Lista as lojas da conta (contas de afiliado usadas por todos os bots). A lista d
              "steps": ["Em partner.tiktokshop.com, crie um app ...", "No app, cadastre o endereço de retorno ...", "..."]}}]}
 ```
 
-- Lojas hoje: `mercadolivre`, `shopee`, `amazon` e `tiktok`, nesta ordem.
+- Lojas hoje: `mercadolivre`, `shopee`, `amazon`, `tiktok` e `aliexpress`, nesta ordem. A AliExpress usa `aliexpress_app_key`, `aliexpress_app_secret` (segredo) e `aliexpress_tracking_id`; `POST /stores/aliexpress/test` mostra a resposta da AliExpress. Integração escrita pela documentação pública e ainda não validada com conta real.
 - `status`: `configured`, `not_configured`, `app_saved` (TikTok: app salvo, falta conectar) ou `connected` (TikTok conectado). Mostre `status_label`.
 - Campos: `type` é `text`, `secret`, `select` (com `options`) ou `url`; `keyboard` é `text`, `number` ou `url`.
 - Segredo (`type: "secret"`) **nunca** volta: `value` é sempre `null`. `saved` diz se já existe um salvo e `mask` mostra os 4 últimos caracteres.
@@ -596,7 +599,7 @@ Corpo vazio. Usa as credenciais salvas. Pode demorar alguns segundos.
 
 #### TikTok Shop: conectar a conta de criador (OAuth)
 
-Só o TikTok conecta por autorização. O Mercado Livre, a Shopee e a Amazon usam só as chaves do formulário.
+Só o TikTok conecta por autorização. O Mercado Livre, a Shopee, a Amazon e a AliExpress usam só as chaves do formulário.
 
 1. Salve `tiktok_app_key`, `tiktok_app_secret` e `tiktok_auth_url` com `POST /stores/tiktok`. No Partner Center do TikTok, o endereço de retorno do app precisa ser o `oauth.redirect_uri`.
 2. Quando `actions.connect` for `true`, mostre o botão **Conectar conta de criador** e chame `POST /stores/tiktok/connect` (corpo vazio):
@@ -625,7 +628,7 @@ Sem `bot`, mostra todos os bots. `days` vale `7`, `30` ou `90`; outro valor vira
 ```json
 {"bot_id": null, "days": 7, "periods": [7, 30, 90], "bots": [{"id": 1, "name": "Ofertas Tech"}],
  "stores": [{"key": "mercadolivre", "label": "Mercado Livre"}, {"key": "shopee", "label": "Shopee"},
-            {"key": "amazon", "label": "Amazon"}, {"key": "tiktok", "label": "TikTok Shop"}],
+            {"key": "amazon", "label": "Amazon"}, {"key": "tiktok", "label": "TikTok Shop"}, {"key": "aliexpress", "label": "AliExpress"}],
  "totals": {"telegram": 1, "whatsapp": 0, "avg_discount": 40, "suspicious": 0},
  "daily": [{"day": "2026-11-30", "total": 0, "by_store": {}}, {"day": "2026-12-01", "total": 1, "by_store": {"mercadolivre": 1}}],
  "by_store": [{"key": "mercadolivre", "label": "Mercado Livre", "count": 1, "pct": 100.0}],

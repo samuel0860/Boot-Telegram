@@ -11,7 +11,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from offers import amazon, post_template, shopee
+from offers import aliexpress, amazon, post_template, shopee
 from offers import config as offer_config
 
 # --------------------------------------------------------------------------- #
@@ -23,6 +23,7 @@ STORES = (
     ("mercadolivre", "Mercado Livre", "ML", "M. Livre", "src_mercadolivre"),
     ("amazon", "Amazon", "a", "Amazon", "src_amazon"),
     ("tiktok", "TikTok Shop", "T", "TikTok", "src_tiktok"),
+    ("aliexpress", "AliExpress", "Ali", "AliExpress", "src_aliexpress"),
 )
 STORE_KEYS = {key: cfg_key for key, _, _, _, cfg_key in STORES}
 
@@ -44,7 +45,8 @@ def choices(labels: dict[str, str]) -> list[dict]:
     return [{"value": k, "label": v} for k, v in labels.items()]
 
 
-SORTS = {"shopee": shopee.SORT_LABELS, "amazon": amazon.SORT_LABELS, "tiktok": offer_config.TIKTOK_SORTS}
+SORTS = {"shopee": shopee.SORT_LABELS, "amazon": amazon.SORT_LABELS, "tiktok": offer_config.TIKTOK_SORTS,
+         "aliexpress": aliexpress.SORT_LABELS}
 
 # --------------------------------------------------------------------------- #
 # Campos numéricos (mín./máx. = os de offer_config.parse)
@@ -135,6 +137,9 @@ LIST_FIELDS: dict[str, dict[str, Any]] = {
                      "help": "Números do browse node da Amazon (opcional)."},
     "tiktok_keywords": {"label": "Palavras-chave (TikTok Shop)", "max_items": 10, "max_chars": 1000,
                         "placeholder": "fone bluetooth, skincare", "help": "Até 10. Vazio = maior comissão."},
+    "aliexpress_keywords": {"label": "Palavras-chave (AliExpress)", "max_items": 10, "max_chars": 1000,
+                            "placeholder": "fone bluetooth, relógio inteligente",
+                            "help": "Até 10. Sem nada preenchido, procura “oferta”."},
 }
 CHOICE_FIELDS = {
     "mode": [m["value"] for m in MODES],
@@ -142,6 +147,7 @@ CHOICE_FIELDS = {
     "shopee_sort": list(SORTS["shopee"]),
     "amazon_sort": list(SORTS["amazon"]),
     "tiktok_sort": list(SORTS["tiktok"]),
+    "aliexpress_sort": list(SORTS["aliexpress"]),
 }
 ACTIVE_HOURS = {"label": "Horário ativo", "placeholder": "08:00-23:00",
                 "help": "Fora desse horário o bot não busca nem publica (ex.: não manda nada de madrugada). "
@@ -187,7 +193,7 @@ def search_values(cfg: offer_config.BotConfig, values: dict[str, str]) -> dict:
     """Busca e filtros do bot como o app mostra (listas em vez de texto separado por vírgula)."""
     return {
         "stores": {"mercadolivre": cfg.use_mercadolivre, "shopee": cfg.use_shopee, "amazon": cfg.use_amazon,
-                   "tiktok": cfg.use_tiktok},
+                   "tiktok": cfg.use_tiktok, "aliexpress": cfg.use_aliexpress},
         "mode": cfg.mode, "interval_minutes": cfg.interval_minutes, "max_posts_per_cycle": cfg.max_posts_per_cycle,
         "spacing_seconds": cfg.spacing_seconds, "no_repeat_days": cfg.no_repeat_days,
         "repost_min_drop": cfg.repost_min_drop, "diverse": cfg.diverse, "diverse_hours": cfg.diverse_hours,
@@ -203,6 +209,7 @@ def search_values(cfg: offer_config.BotConfig, values: dict[str, str]) -> dict:
         "amazon_sort": cfg.amazon_sort,
         "tiktok_keywords": list(cfg.tiktok_keywords), "tiktok_sort": cfg.tiktok_sort,
         "tiktok_min_commission": cfg.tiktok_min_commission,
+        "aliexpress_keywords": list(cfg.aliexpress_keywords), "aliexpress_sort": cfg.aliexpress_sort,
     }
 
 
@@ -310,14 +317,14 @@ def parse_search(body: dict[str, Any], current: dict[str, str]) -> tuple[dict[st
         stores = body["stores"]
         if not isinstance(stores, dict) or any(k not in STORE_KEYS or not isinstance(v, bool)
                                                for k, v in stores.items()):
-            errors["stores"] = "Use {\"shopee\": true, \"mercadolivre\": false, \"amazon\": false, \"tiktok\": false}."
+            errors["stores"] = "Use {\"shopee\": true, \"mercadolivre\": false, \"amazon\": false, \"tiktok\": false, \"aliexpress\": false}."
         else:
             for key, on in stores.items():
                 out[STORE_KEYS[key]] = "1" if on else "0"
     if "stores" not in errors:
         merged = {**current, **out}
         if not any(merged.get(cfg_key) == "1" for cfg_key in STORE_KEYS.values()):
-            errors["stores"] = "Marque pelo menos uma loja (Mercado Livre, Shopee, Amazon ou TikTok Shop)."
+            errors["stores"] = "Marque pelo menos uma loja (Mercado Livre, Shopee, Amazon, TikTok Shop ou AliExpress)."
     return out, errors
 
 

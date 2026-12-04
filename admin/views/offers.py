@@ -23,6 +23,7 @@ from offers import amazon, collector, converter, finance, overview, post_templat
 from offers import bots as bot_service
 from offers import config as offer_config
 from offers import stats as offer_stats
+from offers.aliexpress import AliExpressError
 from offers.amazon import AmazonError
 from offers.mercadolivre import MLError
 from offers.posting import telegram_caption
@@ -37,6 +38,7 @@ ml_client_factory = collector.default_client_factory
 shopee_client_factory = collector.default_shopee_factory
 amazon_client_factory = collector.default_amazon_factory
 tiktok_client_factory = collector.default_tiktok_factory
+aliexpress_client_factory = collector.default_aliexpress_factory
 tiktok_transport = None   # testes: httpx.MockTransport para a troca do código
 wa_client_factory = whatsapp.default_client
 telegram_get_me = bot_service.telegram_get_me
@@ -166,7 +168,8 @@ def bot_page(bot_id: int, request: Request, tab: str = "fluxo", qr: int = 0,
     elif tab == "whatsapp":
         ctx.update(_whatsapp_context(bot, cfg, admin, bool(qr)))
     elif tab == "busca":
-        ctx.update(shopee_sorts=SORT_LABELS, amazon_sorts=amazon.SORT_LABELS, tiktok_sorts=offer_config.TIKTOK_SORTS, categories=offer_config.ML_CATEGORIES, selected_categories=set(cfg.categories),
+        ctx.update(shopee_sorts=SORT_LABELS, amazon_sorts=amazon.SORT_LABELS, tiktok_sorts=offer_config.TIKTOK_SORTS,
+                   aliexpress_sorts=offer_config.ALIEXPRESS_SORTS, categories=offer_config.ML_CATEGORIES, selected_categories=set(cfg.categories),
                    extra_categories=", ".join(c for c in cfg.categories if c not in offer_config.ML_CATEGORIES))
     elif tab == "post":
         ctx.update(placeholders=post_template.PLACEHOLDERS,
@@ -361,14 +364,18 @@ def bot_search(
     tiktok_keywords: str = Form("", max_length=1000),
     tiktok_sort: str = Form("commission_rate", max_length=32),
     tiktok_min_commission: str = Form("0", max_length=3),
+    src_aliexpress: str = Form(""),
+    aliexpress_keywords: str = Form("", max_length=1000),
+    aliexpress_sort: str = Form("orders", max_length=20),
     _csrf: None = Depends(verify_csrf),
     admin: AdminUser = Depends(require_superuser),
     db: Session = Depends(get_db),
 ):
     bot = _bot(db, bot_id, lock=True)
     errors = []
-    if not src_mercadolivre and not src_shopee and not src_amazon and not src_tiktok:
-        errors.append("Marque pelo menos uma loja (Mercado Livre, Shopee, Amazon ou TikTok Shop).")
+    if not src_mercadolivre and not src_shopee and not src_amazon and not src_tiktok \
+            and not src_aliexpress:
+        errors.append("Marque pelo menos uma loja (Mercado Livre, Shopee, Amazon, TikTok Shop ou AliExpress).")
     bad_nodes = [c for c in offer_config.split_list(amazon_nodes) if not c.isdigit()]
     if bad_nodes:
         errors.append(f"Categoria da Amazon inválida: {', '.join(bad_nodes)} (use os números das categorias).")
@@ -407,6 +414,8 @@ def bot_search(
         "src_tiktok": "1" if src_tiktok else "0", "tiktok_keywords": tiktok_keywords.strip(),
         "tiktok_sort": tiktok_sort if tiktok_sort in offer_config.TIKTOK_SORTS else "commission_rate",
         "tiktok_min_commission": tiktok_min_commission,
+        "src_aliexpress": "1" if src_aliexpress else "0", "aliexpress_keywords": aliexpress_keywords.strip(),
+        "aliexpress_sort": aliexpress_sort if aliexpress_sort in offer_config.ALIEXPRESS_SORTS else "orders",
     })
     audit(db, request, admin, "offer_bot_search_saved", bot_id=bot.id, categories=len(all_categories))
     db.commit()
@@ -443,7 +452,8 @@ def bot_template(
     return redirect(_back(bot_id, "post"))
 
 
-def _test_stores(cfg, ml: bool, shop: bool, amz: bool = False, tt: bool = False) -> list[dict]:
+def _test_stores(cfg, ml: bool, shop: bool, amz: bool = False, tt: bool = False,
+                ali: bool = False) -> list[dict]:
     steps: list[tuple[str, bool, str]] = []
     if ml:
         try:
@@ -470,6 +480,12 @@ def _test_stores(cfg, ml: bool, shop: bool, amz: bool = False, tt: bool = False)
                 steps += [(f"TikTok Shop · {s}", ok, d) for s, ok, d in client.test_connection()]
         except TikTokError as exc:
             steps.append(("TikTok Shop · Conexão", False, str(exc)))
+    if ali:
+        try:
+            with aliexpress_client_factory(cfg) as client:
+                steps += [(f"AliExpress · {s}", ok, d) for s, ok, d in client.test_connection()]
+        except AliExpressError as exc:
+            steps.append(("AliExpress · Autenticação", False, str(exc)))
     if not steps:
         steps.append(("Lojas", False, "nenhuma loja ligada/configurada"))
     return [{"step": s, "ok": ok, "detail": d[:300]} for s, ok, d in steps]
@@ -480,7 +496,7 @@ def bot_test(bot_id: int, request: Request, back: str = Form(""), _csrf: None = 
              admin: AdminUser = Depends(require_superuser), db: Session = Depends(get_db)):
     cfg = bot_service.config_for(db, _bot(db, bot_id))
     request.session["offers_test"] = _test_stores(cfg, cfg.use_mercadolivre, cfg.use_shopee, cfg.use_amazon,
-                                                  cfg.use_tiktok)
+                                                  cfg.use_tiktok, cfg.use_aliexpress)
     return redirect(_back(bot_id, "fluxo" if back == "fluxo" else "geral"))
 
 
@@ -490,6 +506,7 @@ def bot_run(bot_id: int, request: Request, _csrf: None = Depends(verify_csrf),
     _bot(db, bot_id)
     result = collector.run_cycle(bot_id, ml_client_factory, shopee_factory=shopee_client_factory,
                                  amazon_factory=amazon_client_factory,
+                                 aliexpress_factory=aliexpress_client_factory,
                                  triggered_by=f"painel:{admin.username}")
     kind = "error" if result.errors and not result.eligible else ("warn" if result.errors else "ok")
     flash(request, "Busca concluída: " + result.summary(), kind)
@@ -857,6 +874,7 @@ def offers_settings(request: Request, admin: AdminUser = Depends(current_admin),
                   shopee_mask=settings_service.mask(values.get("shopee_secret", "")),
                   amazon_mask=settings_service.mask(values.get("amazon_secret", "")),
                   amazon_versions=amazon.VERSIONS,
+                  aliexpress_mask=settings_service.mask(values.get("aliexpress_app_secret", "")),
                   tiktok_mask=settings_service.mask(values.get("tiktok_app_secret", "")),
                   tiktok_connected=bool(values.get("tiktok_refresh_token")),
                   tiktok_callback=str(request.base_url).rstrip("/") + "/admin/offers/tiktok/callback",
@@ -875,6 +893,9 @@ def offers_settings_save(request: Request, store: str = Form("mercadolivre"),
                          amazon_version: str = Form("3.1", max_length=8),
                          tiktok_app_key: str = Form("", max_length=64), tiktok_app_secret: str = Form("", max_length=128),
                          tiktok_auth_url: str = Form("", max_length=500),
+                         aliexpress_app_key: str = Form("", max_length=64),
+                         aliexpress_app_secret: str = Form("", max_length=128),
+                         aliexpress_tracking_id: str = Form("", max_length=64),
                          _csrf: None = Depends(verify_csrf), admin: AdminUser = Depends(require_superuser),
                          db: Session = Depends(get_db)):
     if store == "tiktok":
@@ -889,6 +910,17 @@ def offers_settings_save(request: Request, store: str = Form("mercadolivre"),
         audit(db, request, admin, "store_credentials_saved", store=store, secret_changed=bool(tiktok_app_secret.strip()))
         db.commit()
         flash(request, "App do TikTok Shop salvo. Agora clique em “Conectar conta de criador”.")
+        return redirect("/admin/offers/settings")
+    if store == "aliexpress":
+        values = {"aliexpress_app_key": aliexpress_app_key.strip(),
+                  "aliexpress_tracking_id": aliexpress_tracking_id.strip()}
+        if aliexpress_app_secret.strip():  # vazio = mantém o secret atual
+            values["aliexpress_app_secret"] = aliexpress_app_secret.strip()
+        settings_service.set_values(db, values, admin.id)
+        audit(db, request, admin, "store_credentials_saved", store=store,
+              secret_changed=bool(aliexpress_app_secret.strip()))
+        db.commit()
+        flash(request, "Credenciais da AliExpress salvas. Valem para todos os bots de ofertas.")
         return redirect("/admin/offers/settings")
     if store == "amazon":
         tag = amazon_partner_tag.strip()
@@ -989,5 +1021,5 @@ def offers_settings_test(request: Request, store: str = Form("mercadolivre"), _c
     values = settings_service.get_all(db)
     cfg = offer_config.parse({}, **bot_service.store_kwargs(values))
     request.session["offers_test"] = _test_stores(cfg, store == "mercadolivre", store == "shopee", store == "amazon",
-                                                  store == "tiktok")
+                                                  store == "tiktok", store == "aliexpress")
     return redirect("/admin/offers/settings")

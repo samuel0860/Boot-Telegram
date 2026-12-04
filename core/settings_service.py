@@ -23,7 +23,7 @@ from models import AppSetting, PlatformSetting
 logger = logging.getLogger(__name__)
 
 SECRET_KEYS = {"ml_secret_key", "shopee_secret", "amazon_secret", "tiktok_app_secret", "tiktok_access_token",
-               "tiktok_refresh_token", "sales_bot_token", "mp_access_token", "mp_webhook_secret"}
+               "tiktok_refresh_token", "aliexpress_app_secret", "sales_bot_token", "mp_access_token", "mp_webhook_secret"}
 # Valores da PLATAFORMA (fora das contas): sinal de vida dos processos
 PLATFORM_KEYS = {"offers_heartbeat_at", "bot_heartbeat_at"}
 
@@ -44,6 +44,10 @@ DEFAULTS: dict[str, str] = {
     "amazon_secret": "",
     "amazon_partner_tag": "",
     "amazon_version": "3.1",
+    # MÓDULO DE OFERTAS — AliExpress (API de afiliados: App Key/Secret + Tracking ID)
+    "aliexpress_app_key": "",
+    "aliexpress_app_secret": "",
+    "aliexpress_tracking_id": "",
     # MÓDULO DE OFERTAS — TikTok Shop (app no Partner Center + conta de criador conectada)
     "tiktok_app_key": "",
     "tiktok_app_secret": "",

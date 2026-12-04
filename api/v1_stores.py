@@ -182,6 +182,16 @@ def _stores() -> tuple[Store, ...]:
                      "Copie o App Key, o App Secret e o link de autorização do app e salve.",
                      "Toque em Conectar conta de criador e autorize com a conta de criador afiliado do TikTok Shop."),
               oauth=True),
+        Store("aliexpress", "AliExpress", "package",
+              "Em portals.aliexpress.com (programa de afiliados) crie um app da API de afiliados e copie a App Key e "
+              "o App Secret. O Tracking ID é o ID de rastreio do seu portal de afiliado.", "aliexpress",
+              (StoreField("aliexpress_app_key", "App Key", placeholder="123456"),
+               StoreField("aliexpress_app_secret", "App Secret", "secret", 128, placeholder="Cole o App Secret"),
+               StoreField("aliexpress_tracking_id", "Tracking ID", placeholder="meu_tracking",
+                          hint="ID de rastreio do seu portal de afiliado")),
+              notes=("O link de afiliado vem pronto da API, já com o seu Tracking ID: não precisa colar nada.",
+                     "A integração foi escrita pela documentação pública e ainda não foi validada com uma conta "
+                     "real: se o Testar mostrar erro, copie a mensagem e avise o suporte.")),
     )
 
 
@@ -203,7 +213,8 @@ def _status(store: Store, v: dict[str, str]) -> tuple[str, str]:
             return "app_saved", "app salvo · falta conectar"
         return "not_configured", "não configurado"
     needed = {"mercadolivre": ("ml_app_id", "ml_secret_key"), "shopee": ("shopee_app_id", "shopee_secret"),
-              "amazon": ("amazon_credential_id", "amazon_secret", "amazon_partner_tag")}[store.key]
+              "amazon": ("amazon_credential_id", "amazon_secret", "amazon_partner_tag"),
+              "aliexpress": ("aliexpress_app_key", "aliexpress_app_secret", "aliexpress_tracking_id")}[store.key]
     return ("configured", "configurado") if all(v.get(k) for k in needed) else ("not_configured", "não configurado")
 
 
@@ -296,6 +307,7 @@ def _validate_store(store: Store, body: dict[str, Any]) -> dict[str, str]:
 SAVED = {"mercadolivre": "Credenciais do Mercado Livre salvas. Valem para todos os bots de ofertas.",
          "shopee": "Credenciais da Shopee salvas. Valem para todos os bots de ofertas.",
          "amazon": "Credenciais da Amazon salvas. Valem para todos os bots de ofertas.",
+         "aliexpress": "Credenciais da AliExpress salvas. Valem para todos os bots de ofertas.",
          "tiktok": "App do TikTok Shop salvo. Agora toque em “Conectar conta de criador”."}
 
 
@@ -385,7 +397,7 @@ def store_test(store_key: str, user: ApiUser = Depends(api_superuser), db: Sessi
     cfg = offer_config.parse({}, **bot_service.store_kwargs(settings_service.get_all(db)))
     db.rollback()
     results = _test_stores(cfg, store.key == "mercadolivre", store.key == "shopee", store.key == "amazon",
-                           store.key == "tiktok")
+                           store.key == "tiktok", store.key == "aliexpress")
     return {"store": store.key, "ok": all(r["ok"] for r in results), "results": results}
 
 

@@ -66,7 +66,7 @@ def test_options_have_everything_the_forms_need(api):
     c, _ = api
     o = c.get("/api/v1/bots/options").json()
     assert o["can_edit"] is True and o["plan"]["key"] == "agencia" and o["bots"]["can_create"] is True
-    assert [s["key"] for s in o["stores"]] == ["shopee", "mercadolivre", "amazon", "tiktok"]
+    assert [s["key"] for s in o["stores"]] == ["shopee", "mercadolivre", "amazon", "tiktok", "aliexpress"]
     assert o["stores"][0]["account_ready"] is False and "Shopee" in o["stores"][0]["missing_message"]
     assert {"id": "MLB1051", "name": "Celulares e Telefones"} in o["ml_categories"]
     assert {s["value"] for s in o["sorts"]["shopee"]} == {"sales", "commission", "relevance", "price_asc"}
@@ -174,7 +174,8 @@ def test_search_settings_partial_update_and_validation(api):
         "shopee_sort": "commission", "mode": "manual"})
     assert r.status_code == 200, r.text
     s = r.json()["bot"]["search"]
-    assert s["stores"] == {"mercadolivre": True, "shopee": True, "amazon": False, "tiktok": False}
+    assert s["stores"] == {"mercadolivre": True, "shopee": True, "amazon": False, "tiktok": False,
+                      "aliexpress": False}
     assert s["interval_minutes"] == 60 and s["min_price"] == "19.90" and s["active_hours"] == "09:00-22:00"
     assert s["shopee_keywords"] == ["fone", "air fryer"] and s["categories"] == ["MLB1051", "MLB1234"]
     assert s["skip_fake"] is False and s["mode"] == "manual" and s["max_posts_per_cycle"] == 2   # não mudou

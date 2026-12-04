@@ -22,7 +22,8 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
-STORE_NAMES = {"mercadolivre": "Mercado Livre", "shopee": "Shopee", "amazon": "Amazon", "tiktok": "TikTok Shop"}
+STORE_NAMES = {"mercadolivre": "Mercado Livre", "shopee": "Shopee", "amazon": "Amazon", "tiktok": "TikTok Shop",
+               "aliexpress": "AliExpress"}
 RETRY_STATUS = {500, 502, 503, 504}        # + 429, tratado à parte
 MAX_RETRY_AFTER = 10.0
 

@@ -72,7 +72,7 @@ def test_stores_list_fields_and_never_return_secrets(owner):
         data = r.json()
         assert "segredo-ml-ABCD" not in r.text
         assert data["can_edit"] is True
-        assert [s["key"] for s in data["items"]] == ["mercadolivre", "shopee", "amazon", "tiktok"]
+        assert [s["key"] for s in data["items"]] == ["mercadolivre", "shopee", "amazon", "tiktok", "aliexpress"]
         ml = data["items"][0]
         assert ml["status"] == "configured" and ml["configured"] is True
         app_id, secret = ml["fields"]

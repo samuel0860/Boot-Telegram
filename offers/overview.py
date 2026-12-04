@@ -106,7 +106,8 @@ def build(bot: OfferBot, cfg: BotConfig, stats: dict, worker_online: bool, now: 
         next_search = max(next_search, now)
 
     stores = [name for on, name in ((cfg.use_mercadolivre, "Mercado Livre"), (cfg.use_shopee, "Shopee"),
-                                    (cfg.use_amazon, "Amazon")) if on]
+                                    (cfg.use_amazon, "Amazon"), (cfg.use_tiktok, "TikTok Shop"),
+                                    (cfg.use_aliexpress, "AliExpress")) if on]
     return BotOverview(bot=bot, level=level, steps=steps, problems=problems, stats=stats,
                        last_post_at=stats.get("last_posted_at"), next_search_at=next_search,
                        last_summary=str(last.get("summary", "")) if last else "",

@@ -104,6 +104,19 @@
     </ol>
   </section>
 
+  {# ---------------- AliExpress #}
+  <section class="card guide" id="aliexpress">
+    <div class="card-header"><div class="card-icon">{{ icon('package') }}</div>
+      <div><h2>AliExpress (opcional)</h2>
+        <p>Usa a API de afiliados da AliExpress. Precisa de conta no programa de afiliados e de um app aprovado.</p></div></div>
+    <ol class="guide-steps">
+      <li>Entre em <a href="https://portals.aliexpress.com" target="_blank" rel="noopener">portals.aliexpress.com</a> com a sua conta de afiliado.</li>
+      <li>Na área de desenvolvedor / API de afiliados, crie um app e copie a <b>App Key</b> e o <b>App Secret</b>.</li>
+      <li>O <b>Tracking ID</b> é o ID de rastreio que você cadastrou no portal (é ele que registra a sua comissão).</li>
+      <li>Cole tudo em <a href="/admin/offers/settings">Lojas e APIs</a> → <b>AliExpress</b> e clique em <b>Testar</b>. A integração ainda não foi validada com uma conta real: se der erro, a mensagem mostra o motivo.</li>
+    </ol>
+  </section>
+
   {# ---------------- BotFather #}
   <section class="card guide" id="botfather">
     <div class="card-header"><div class="card-icon">{{ icon('robot') }}</div>
@@ -240,6 +253,7 @@
       <a href="#shopee">{{ icon('tag') }}Shopee</a>
       <a href="#mercadolivre">{{ icon('key') }}Mercado Livre</a>
       <a href="#amazon">{{ icon('package') }}Amazon</a>
+      <a href="#aliexpress">{{ icon('package') }}AliExpress</a>
       <a href="#botfather">{{ icon('robot') }}Criar bot no @BotFather</a>
       <a href="#canal">{{ icon('telegram') }}Canal ou grupo</a>
       <a href="#fluxo">{{ icon('sliders') }}Ajustar e ligar</a>

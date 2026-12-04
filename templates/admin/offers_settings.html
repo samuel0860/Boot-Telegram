@@ -83,6 +83,32 @@
       {{ icon('alert') }} A Amazon só libera a Creators API para associados com <b>vendas qualificadas recentes</b> — se o teste disser “acesso negado”, é isso.</p>
   </section>
 
+  {# ---------------- AliExpress #}
+  {%- set ali_ok = values.aliexpress_app_key and aliexpress_mask and values.aliexpress_tracking_id -%}
+  <section class="card">
+    <div class="card-header"><div class="card-icon">{{ icon('package') }}</div>
+      <div><h2>AliExpress <span class="badge {{ 'badge-ok' if ali_ok else 'badge-muted' }}"><span class="dot"></span>{{ 'configurado' if ali_ok else 'não configurado' }}</span></h2>
+        <p>Em <a href="https://portals.aliexpress.com" target="_blank" rel="noopener">portals.aliexpress.com</a> (programa de afiliados), crie um app da <b>API de afiliados</b> e copie a <b>App Key</b> e o <b>App Secret</b>. O <b>Tracking ID</b> é o ID de rastreio do seu portal de afiliado. <a href="/admin/ajuda#aliexpress">Passo a passo</a></p></div></div>
+    {% if admin.is_superuser %}
+    <form method="post" action="/admin/offers/settings" class="form">{{ csrf() }}
+      <input type="hidden" name="store" value="aliexpress">
+      <div class="grid2">
+        <label>App Key<input name="aliexpress_app_key" value="{{ values.aliexpress_app_key }}" maxlength="64" autocomplete="off" placeholder="123456"></label>
+        <label>App Secret
+          <input name="aliexpress_app_secret" type="password" maxlength="128" autocomplete="new-password"
+                 placeholder="{{ 'Salvo (' ~ aliexpress_mask ~ ') — deixe vazio para manter' if aliexpress_mask else 'Cole o App Secret' }}"></label>
+        <label>Tracking ID <small>ID de rastreio do seu portal</small><input name="aliexpress_tracking_id" value="{{ values.aliexpress_tracking_id }}" maxlength="64" autocomplete="off" placeholder="meu_tracking"></label>
+      </div>
+      <div class="row-form">
+        <button class="btn">{{ icon('save') }}Salvar</button>
+        <button class="btn btn-secondary" formaction="/admin/offers/settings/test" data-loading="Testando...">{{ icon('plug') }}Testar</button>
+      </div>
+    </form>
+    {% endif %}
+    <p class="hint mt-2">{{ icon('check') }} O link de afiliado vem <b>pronto da API</b>, já com o seu Tracking ID.
+      {{ icon('alert') }} Integração escrita pela documentação pública e ainda não validada com uma conta real: o <b>Testar</b> mostra a resposta da AliExpress.</p>
+  </section>
+
   {# ---------------- TikTok Shop #}
   {%- set tt_app = values.tiktok_app_key and tiktok_mask -%}
   <section class="card">

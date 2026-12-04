@@ -39,7 +39,7 @@ PLANS: dict[str, PlanSpec] = {
     "gratis": PlanSpec(
         "gratis", "Grátis", 0, 1, False, False, "Para conhecer: 1 bot no Telegram, 3 posts por dia",
         daily_posts=3,
-        features=("1 bot de ofertas no Telegram", "3 posts por dia", "Shopee, Mercado Livre, Amazon e TikTok Shop",
+        features=("1 bot de ofertas no Telegram", "3 posts por dia", "Shopee, Mercado Livre, Amazon, TikTok Shop e AliExpress",
                   "Postar pelo link", "Painel no site e no app")),
     "pro": PlanSpec(
         "pro", "Pro", 49, 3, True, True, "Posts sem limite, WhatsApp e 3 bots",

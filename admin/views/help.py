@@ -35,7 +35,8 @@ def journey(db: Session) -> list[Step]:
     values = settings_service.get_all(db)
     stores = bool((values.get("shopee_app_id") and values.get("shopee_secret"))
                   or (values.get("ml_app_id") and values.get("ml_secret_key"))
-                  or (values.get("amazon_credential_id") and values.get("amazon_secret")))
+                  or (values.get("amazon_credential_id") and values.get("amazon_secret"))
+                  or (values.get("aliexpress_app_key") and values.get("aliexpress_app_secret")))
     bots = db.scalars(select(OfferBot).order_by(OfferBot.id)).all()
     first = bots[0] if bots else None
     bot_url = f"/admin/offers/bots/{first.id}" if first else "/admin/offers/bots#novo"
