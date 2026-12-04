@@ -194,6 +194,18 @@ async def kiwify_webhook(secret: str, request: Request):
     return PlainTextResponse(result.message, status_code=result.status)
 
 
+@app.post("/webhooks/infinitepay/{secret}", include_in_schema=False)
+async def infinitepay_webhook(secret: str, request: Request):
+    """Aviso de pagamento da InfinitePay (sem assinatura: o pagamento é conferido na API deles antes de liberar)."""
+    from core import infinitepay
+
+    body = await request.body()
+    if len(body) > 256 * 1024:
+        return PlainTextResponse("payload too large", status_code=413)
+    status, message = await run_in_threadpool(infinitepay.handle, secret, body)
+    return PlainTextResponse(message, status_code=status)
+
+
 @app.get("/robots.txt", include_in_schema=False)
 def robots():
     return PlainTextResponse("User-agent: *\nDisallow: /admin\n")

@@ -269,6 +269,8 @@ def _plan_out(db: Session, account: Account | None) -> dict | None:
 
     if account is None:
         return None
+    if plans.expire_if_overdue(account):
+        db.commit()
     p = plans.for_account(account)
     q = plans.quota(db, p, utcnow(), account.id)
     if account.is_platform:
@@ -276,7 +278,17 @@ def _plan_out(db: Session, account: Account | None) -> dict | None:
     return {"key": p.key, "name": p.name, "price": p.price, "max_offer_bots": p.max_offer_bots,
             "whatsapp": p.whatsapp, "daily_posts": None if account.is_platform else p.daily_posts,
             "posts_today": q["used"], "posts_left": q["left"], "limit_reached": q["reached"],
-            "paid_until": iso(account.paid_until)}
+            "paid_until": iso(account.paid_until), "notice": _plan_notice_out(account)}
+
+
+def _plan_notice_out(account: Account) -> dict | None:
+    """Aviso de plano que acabou ('expired') ou que vai vencer ('expiring'). Campo novo: apps antigos ignoram."""
+    from core import plans
+
+    n = plans.expiry_notice(account)
+    if n is None:
+        return None
+    return {"kind": n["kind"], "plan": n["plan_key"], "plan_name": n["plan"], "at": iso(n["at"])}
 
 
 @router.get("/plans")

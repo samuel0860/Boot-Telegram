@@ -164,7 +164,7 @@ def test_expired_paid_plan_falls_back_to_free():
         a = s.get(Account, acc)
         a.paid_until = utcnow() - timedelta(days=plans.GRACE_DAYS + 1)
         assert plans.for_account(a).key == "gratis"
-        a.paid_until = utcnow() - timedelta(days=1)                      # ainda na carência
+        a.paid_until = utcnow() + timedelta(days=1)                      # ainda dentro do prazo
         assert plans.for_account(a).key == "pro"
         a.paid_until = None                                             # plano dado à mão: não vence
         assert plans.for_account(a).key == "pro"

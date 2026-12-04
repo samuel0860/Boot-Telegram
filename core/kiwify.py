@@ -153,6 +153,7 @@ def _apply(s, payload: dict, event: str) -> tuple[str, int | None]:
         account.plan = plan.key
         account.status = AccountStatus.ACTIVE
         account.paid_until = next_payment if next_payment and next_payment > utcnow() else utcnow() + default
+        account.plan_expired_from = account.plan_expired_at = None
         account.kiwify_subscription_id = sub_id or account.kiwify_subscription_id
         account.kiwify_order_id = str(payload.get("order_id") or "")[:80] or account.kiwify_order_id
         log_event(s, "kiwify_plan_activated", account_id=account.id, plan=plan.key, event=event)

@@ -146,6 +146,9 @@ class Account(TimestampMixin, Base):
     kiwify_subscription_id: Mapped[str | None] = mapped_column(String(80), index=True)
     kiwify_order_id: Mapped[str | None] = mapped_column(String(80))
     paid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Plano pago que venceu (a conta voltou ao Grátis): mostra o aviso até a pessoa renovar ou dispensar.
+    plan_expired_from: Mapped[str | None] = mapped_column(String(32))
+    plan_expired_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notes: Mapped[str | None] = mapped_column(Text)
     # Cadastro (LGPD: só o necessário para o contrato e a nota fiscal). O documento fica criptografado;
     # document_hash (HMAC) serve para achar duplicados sem guardar o número aberto.
@@ -158,6 +161,27 @@ class Account(TimestampMixin, Base):
     @property
     def is_active(self) -> bool:
         return self.status == AccountStatus.ACTIVE
+
+
+class PlanPayment(TimestampMixin, Base):
+    """Cobrança de plano pelo checkout da InfinitePay (pagamento avulso: vale `plan_period_days` dias)."""
+
+    __tablename__ = "plan_payments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"), nullable=False, index=True)
+    plan: Mapped[str] = mapped_column(String(32), nullable=False)
+    order_nsu: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    amount_cents: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, server_default="pending")  # pending|paid|refunded
+    checkout_url: Mapped[str | None] = mapped_column(Text)
+    transaction_nsu: Mapped[str | None] = mapped_column(String(80))
+    invoice_slug: Mapped[str | None] = mapped_column(String(80))
+    capture_method: Mapped[str | None] = mapped_column(String(16))
+    paid_amount_cents: Mapped[int | None] = mapped_column(Integer)
+    receipt_url: Mapped[str | None] = mapped_column(Text)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    period_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class User(AccountScoped, TimestampMixin, Base):

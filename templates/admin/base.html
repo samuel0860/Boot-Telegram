@@ -151,6 +151,14 @@
       {% for f in flashes %}
         <div class="alert alert-{{ f.kind }}">{{ icon('check' if f.kind == 'ok' else 'alert') }}<span>{{ f.message }}</span></div>
       {% endfor %}
+      {% if nav_notice %}
+      <div class="alert alert-{{ 'error' if nav_notice.kind == 'expired' else 'warn' }} plan-notice">{{ icon('alert') }}
+        <span>{% if nav_notice.kind == 'expired' %}<b>Seu plano {{ nav_notice.plan }} acabou</b> em {{ nav_notice.at|dt }}. Sua conta voltou ao plano Grátis (1 bot no Telegram e 3 posts por dia). Para voltar ao {{ nav_notice.plan }}, é só pagar de novo: seus bots e dados continuam aqui.
+          {% else %}<b>Seu plano {{ nav_notice.plan }} vence {% if nav_notice.days == 0 %}hoje{% else %}em {{ nav_notice.days }} dia{{ 's' if nav_notice.days != 1 }}{% endif %}</b> ({{ nav_notice.at|dt }}). O pagamento não renova sozinho: pague de novo antes do vencimento para não voltar ao Grátis.{% endif %}</span>
+        <a class="btn btn-sm" href="/admin/billing">{{ 'Renovar o ' ~ nav_notice.plan if nav_notice.kind == 'expiring' else 'Ver planos' }}</a>
+        {% if nav_notice.kind == 'expired' %}<form method="post" action="/admin/billing/aviso-ok"><input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}"><button class="btn btn-sm btn-secondary">Entendi</button></form>{% endif %}
+      </div>
+      {% endif %}
       {% if nav_plan and request.url.path != '/admin/billing' %}
       <div class="plan-banner {{ 'reached' if nav_plan.reached }}">
         <span class="plan-banner-ic">{{ icon('zap') }}</span>

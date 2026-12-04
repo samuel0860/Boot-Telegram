@@ -59,7 +59,7 @@ def spec(plan_key: str | None) -> PlanSpec:
     return PLANS.get(key, PLANS[DEFAULT_PLAN])
 
 
-GRACE_DAYS = 3   # depois do vencimento, espera a renovação da Kiwify por alguns dias antes de voltar ao Grátis
+GRACE_DAYS = 0   # o pagamento é avulso (InfinitePay): passou do prazo, volta ao Grátis na hora
 
 
 def for_account(account) -> PlanSpec:
@@ -76,6 +76,41 @@ def for_account(account) -> PlanSpec:
     if account.paid_until + timedelta(days=GRACE_DAYS) < utcnow():
         return PLANS[DEFAULT_PLAN]
     return plan
+
+
+def expire_if_overdue(account) -> bool:
+    """Plano pago vencido: a conta passa a ser Grátis de verdade (e guarda qual plano acabou, para avisar).
+    Quem chama confirma a transação. Devolve True se mudou."""
+    if account is None or account.is_platform or account.paid_until is None or spec(account.plan).is_free:
+        return False
+    from datetime import timedelta
+
+    from core.audit import utcnow
+
+    if account.paid_until + timedelta(days=GRACE_DAYS) >= utcnow():
+        return False
+    account.plan_expired_from, account.plan_expired_at = account.plan, account.paid_until
+    account.plan, account.paid_until = DEFAULT_PLAN, None
+    return True
+
+
+def expiry_notice(account) -> dict | None:
+    """Aviso para mostrar no painel: plano que acabou ou que está para vencer (até 5 dias)."""
+    if account is None or account.is_platform:
+        return None
+    if account.plan_expired_from:
+        old = spec(account.plan_expired_from)
+        return {"kind": "expired", "plan": old.name, "plan_key": old.key, "at": account.plan_expired_at}
+    if account.paid_until is not None and not spec(account.plan).is_free:
+        from datetime import timedelta
+
+        from core.audit import utcnow
+
+        left = account.paid_until - utcnow()
+        if left <= timedelta(days=5):
+            return {"kind": "expiring", "plan": spec(account.plan).name, "plan_key": account.plan,
+                    "at": account.paid_until, "days": max(left.days, 0)}
+    return None
 
 
 def product_plan(product_id: str, product_name: str = "") -> PlanSpec | None:

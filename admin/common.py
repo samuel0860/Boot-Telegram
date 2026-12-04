@@ -100,7 +100,9 @@ def nav_context(admin: AdminUser | None = None) -> dict[str, Any]:
             account_id = tenancy.account_or_primary()
             account = session.get(Account, account_id)
             own = session.get(Account, admin.account_id) if admin is not None else None
+            plans.expire_if_overdue(account)   # plano pago vencido vira Grátis (e guarda o aviso)
             plan = plans.for_account(account)
+            nav_notice = plans.expiry_notice(account)
             nav_account = {
                 "id": account_id, "name": account.name if account else "", "plan": plan.name,
                 "platform_admin": bool(own and own.is_platform),
@@ -121,6 +123,7 @@ def nav_context(admin: AdminUser | None = None) -> dict[str, Any]:
         return {
             "nav_account": nav_account,
             "nav_plan": nav_plan,
+            "nav_notice": nav_notice,
             "nav_sales": {
                 "username": account_config.from_values(values, account_id).bot_username if nav_account["sales"] else "",
                 "online": alert_service.bot_online(values),
@@ -131,7 +134,7 @@ def nav_context(admin: AdminUser | None = None) -> dict[str, Any]:
             },
         }
     except Exception:  # noqa: BLE001 - o menu nunca pode derrubar a página
-        return {"nav_account": None, "nav_plan": None, "nav_sales": {"username": "", "online": False},
+        return {"nav_account": None, "nav_plan": None, "nav_notice": None, "nav_sales": {"username": "", "online": False},
                 "nav_offers": {"online": False, "bots": []}}
 
 

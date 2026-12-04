@@ -149,7 +149,7 @@ def test_public_terms_and_privacy():
         terms = c.get("/termos").text
         assert "Termos de Uso" in terms and "direito de arrependimento" in terms
         privacy = c.get("/privacidade").text
-        assert "criptografado" in privacy and "Kiwify" in privacy
+        assert "criptografado" in privacy and "InfinitePay" in privacy
 
 
 def test_platform_activity_counts_posts(client_account):

@@ -1053,3 +1053,12 @@ TOKEN=$(curl -s -X POST https://<domínio>/api/v1/auth/login -H 'Content-Type: a
   -d '{"username":"dono","password":"...","device":"curl"}' | jq -r .token)
 curl -s https://<domínio>/api/v1/dashboard -H "Authorization: Bearer $TOKEN"
 ```
+
+
+## Aviso de plano acabado / a vencer (campo novo, 04/12/2026)
+
+`plan.notice` (em `/me`, `/auth/login` e onde o plano aparece) é `null` ou
+`{"kind": "expired" | "expiring", "plan": "pro", "plan_name": "Pro", "at": "<ISO>"}`.
+- `expired`: o plano pago venceu e a conta já voltou ao Grátis (`plan.key` = `gratis`).
+- `expiring`: faltam 5 dias ou menos para vencer.
+Pagamento é só pelo site (InfinitePay, avulso: cada pagamento vale 30 dias, não renova sozinho). Apps antigos ignoram o campo.
