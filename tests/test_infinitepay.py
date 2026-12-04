@@ -160,7 +160,8 @@ def test_return_page_confirms_and_renewal_adds_time():
         _login(c)
         order = _checkout(c)
         r = c.get(f"/admin/billing/retorno?order_nsu={order}&slug=slug1&transaction_nsu=tx-1&capture_method=pix")
-        assert "Pagamento confirmado" in r.text
+        assert "Pagamento confirmado" in r.text and "está ativo até" in r.text
+        assert str(r.url).endswith("/admin/")                                # volta para a home da pessoa
         assert c.get("/admin/billing/retorno?order_nsu=nao-e-meu&slug=s&transaction_nsu=t").status_code == 200
     with session_scope() as s:
         left = s.get(Account, acc).paid_until - utcnow()

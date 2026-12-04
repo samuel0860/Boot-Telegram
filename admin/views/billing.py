@@ -71,11 +71,12 @@ def billing_return(request: Request, order_nsu: str = "", slug: str = "", transa
         result = "waiting"
     if result.startswith("plan_") or result == "already_paid":
         db.refresh(account)
-        flash(request, f"Pagamento confirmado! Seu plano {plans.spec(account.plan).name} vale até "
-                       f"{account.paid_until.astimezone().strftime('%d/%m/%Y')}.")
-    else:
-        flash(request, "Estamos confirmando o seu pagamento. Pode levar alguns minutos: o plano é liberado sozinho "
-                       "e você não precisa pagar de novo.", "warn")
+        flash(request, f"Pagamento confirmado! Seu plano {plans.spec(account.plan).name} está ativo até "
+                       f"{account.paid_until.astimezone().strftime('%d/%m/%Y')}. Seus bots já estão liberados: "
+                       "crie o seu bot e comece a lançar as promoções.")
+        return redirect("/admin/")
+    flash(request, "Estamos confirmando o seu pagamento. Pode levar alguns minutos: o plano é liberado sozinho "
+                   "e você não precisa pagar de novo.", "warn")
     return redirect("/admin/billing")
 
 
