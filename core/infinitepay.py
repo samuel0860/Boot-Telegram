@@ -52,6 +52,10 @@ def webhook_url() -> str:
     return f"{settings.public_base_url}/webhooks/infinitepay/{settings.infinitepay_webhook_path}"
 
 
+def ping_ok(path_secret: str) -> bool:
+    return bool(settings.infinitepay_webhook_path) and hmac.compare_digest(path_secret, settings.infinitepay_webhook_path)
+
+
 def _client() -> httpx.Client:
     headers = {"Content-Type": "application/json"}
     if settings.infinitepay_api_key:

@@ -75,7 +75,7 @@ async def security_headers(request: Request, call_next):
         response.headers.setdefault(
             "Content-Security-Policy",
             "default-src 'self'; img-src 'self' data: https://*.mlstatic.com https://*.susercontent.com https://*.shopee.com.br https://m.media-amazon.com https://images-na.ssl-images-amazon.com https://*.ibyteimg.com https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.alicdn.com https://*.aliexpress-media.com; style-src 'self'; script-src 'self'; "
-            "frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
+            "frame-ancestors 'none'; form-action 'self' https://checkout.infinitepay.io; base-uri 'self'",
         )
     if settings.is_production:
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
@@ -180,6 +180,16 @@ async def mercadopago_webhook_account(account_id: int, request: Request,
     if result is None:
         return PlainTextResponse("not found", status_code=404)
     return PlainTextResponse(result.message, status_code=result.status_code)
+
+
+@app.api_route("/webhooks/infinitepay/{secret}", methods=["GET", "HEAD"], include_in_schema=False)
+def infinitepay_webhook_ping(secret: str):
+    """Teste do endereço (a InfinitePay ou você abrindo no navegador): 200 se o segredo confere."""
+    from core import infinitepay
+
+    if not infinitepay.ping_ok(secret):
+        return PlainTextResponse("not found", status_code=404)
+    return PlainTextResponse("ok")
 
 
 @app.post("/webhooks/infinitepay/{secret}", include_in_schema=False)

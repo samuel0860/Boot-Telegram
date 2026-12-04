@@ -217,3 +217,11 @@ def test_expired_paid_plan_falls_back_to_free():
         assert plans.for_account(a).key == "pro"
         a.paid_until = None                                             # plano dado à mão: não vence
         assert plans.for_account(a).key == "pro"
+
+
+def test_webhook_url_answers_a_browser_check_and_csp_allows_the_checkout():
+    with infinitepay_on(FakeApi()), client() as c:
+        assert c.get(f"/webhooks/infinitepay/{SECRET}").text == "ok"
+        assert c.get("/webhooks/infinitepay/errado").status_code == 404
+        csp = c.get("/admin/login").headers["content-security-policy"]
+        assert "form-action 'self' https://checkout.infinitepay.io" in csp
