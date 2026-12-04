@@ -32,6 +32,7 @@ def _read_password(confirm: bool = True) -> str:
 
 def cmd_create_admin(args) -> None:
     from admin.auth import hash_password
+    from core.tenancy import PRIMARY_ACCOUNT_ID
     from database import session_scope
     from models import AdminUser
 
@@ -45,7 +46,7 @@ def cmd_create_admin(args) -> None:
         if session.scalar(select(AdminUser).where(func.lower(AdminUser.username) == username)):
             sys.exit(f"Administrador '{username}' já existe. Use set-password para trocar a senha.")
         session.add(AdminUser(username=username, email=(args.email or None), password_hash=password_hash,
-                              is_superuser=args.superuser))
+                              is_superuser=args.superuser, account_id=PRIMARY_ACCOUNT_ID))
     print(f"Administrador '{username}' criado{' (superusuário)' if args.superuser else ''}.")
 
 
