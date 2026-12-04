@@ -163,3 +163,41 @@ document.addEventListener("change", function (e) {
     try { localStorage.setItem("theme", dark ? "light" : "dark"); } catch (err) { /* ignora */ }
   });
 })();
+
+/* Máscaras de telefone, CPF e CNPJ (o servidor continua validando; isto só ajuda a digitar). */
+(function () {
+  function fmtPhone(d) {
+    if (d.length > 11 && d.slice(0, 2) === '55') d = d.slice(2);
+    d = d.slice(0, 11);
+    if (d.length <= 2) return d.length ? '(' + d : '';
+    var rest = d.slice(2), cut = d.length > 10 ? 5 : 4;
+    var out = '(' + d.slice(0, 2) + ') ' + rest.slice(0, cut);
+    return rest.length > cut ? out + '-' + rest.slice(cut) : out;
+  }
+  function fmtDoc(d) {
+    d = d.slice(0, 14);
+    if (d.length <= 11) {
+      return d.replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1-$2');
+    }
+    return d.replace(/^(\d{2})(\d)/, '$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+      .replace(/\.(\d{3})(\d)/, '.$1/$2').replace(/(\d{4})(\d)/, '$1-$2');
+  }
+  function attach(input, fmt) {
+    function apply() {
+      var pos = input.selectionStart, before = input.value.slice(0, pos).replace(/\D/g, '').length;
+      var next = fmt(input.value.replace(/\D/g, ''));
+      if (next === input.value) return;
+      input.value = next;
+      var i = 0, seen = 0;
+      while (i < next.length && seen < before) { if (/\d/.test(next[i])) seen++; i++; }
+      try { input.setSelectionRange(i, i); } catch (e) { /* tipo sem seleção */ }
+    }
+    input.addEventListener('input', apply);
+    if (input.value) input.value = fmt(input.value.replace(/\D/g, ''));
+  }
+  function init() {
+    document.querySelectorAll('input[name="phone"]').forEach(function (el) { attach(el, fmtPhone); });
+    document.querySelectorAll('input[name="document"]').forEach(function (el) { attach(el, fmtDoc); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
