@@ -80,7 +80,7 @@ def for_account(account) -> PlanSpec:
 
 def product_plan(product_id: str, product_name: str = "") -> PlanSpec | None:
     """Plano do produto da Kiwify: KIWIFY_PRODUCT_PRO / KIWIFY_PRODUCT_AGENCIA (IDs separados por vírgula);
-    sem configuração, tenta pelo nome do produto (ex.: "Achadinho Pro — Agência")."""
+    sem configuração, tenta pelo nome do produto (ex.: "ShotPromo — Agência")."""
     for p in PLANS.values():
         ids = {i.strip() for i in os.getenv(f"KIWIFY_PRODUCT_{p.key.upper()}", "").split(",") if i.strip()}
         if product_id and product_id in ids:

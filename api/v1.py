@@ -415,7 +415,7 @@ def push_test(user: ApiUser = Depends(api_user_any)):
     """Manda uma notificação de teste aos aparelhos de quem chamou (não aos outros administradores)."""
     if not push.enabled():
         return {"enabled": False, "sent": 0}
-    sent = push.notify_account(user.account_id, settings.app_name or "Achadinho Pro",
+    sent = push.notify_account(user.account_id, settings.app_name or "ShotPromo",
                                "Teste: as notificações estão funcionando.", "test", "/home", admin_id=user.admin_id)
     return {"enabled": True, "sent": sent}
 

@@ -90,7 +90,7 @@ Resposta `200`:
 ```json
 {"token": "ap_...", "token_type": "Bearer", "expires_at": "...",
  "user": {"id": 1, "username": "dono", "email": "...", "is_superuser": true, "totp_enabled": false, "google_email": null},
- "account": {"id": 1, "name": "Loja", "plan": "pro"}, "app_name": "Achadinho Pro"}
+ "account": {"id": 1, "name": "Loja", "plan": "pro"}, "app_name": "ShotPromo"}
 ```
 
 | Erro | `code` |
@@ -258,7 +258,7 @@ Manda uma notificação de teste **só aos aparelhos de quem chamou**. Resposta 
 ### O que o aparelho recebe
 
 ```json
-{"notification": {"title": "Achadinho Pro", "body": "🛑 Bot X: Shopee está fora do ar..."},
+{"notification": {"title": "ShotPromo", "body": "🛑 Bot X: Shopee está fora do ar..."},
  "data": {"type": "offers", "route": "/bots/7"}}
 ```
 

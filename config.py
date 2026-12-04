@@ -70,7 +70,7 @@ class Settings:
 
     # Telegram
     # Nome do produto exibido no painel, no login e no app instalado
-    app_name: str = field(default_factory=lambda: _str("APP_NAME", "Achadinho Pro"))
+    app_name: str = field(default_factory=lambda: _str("APP_NAME", "ShotPromo"))
     telegram_bot_token: str = field(default_factory=lambda: _str("TELEGRAM_BOT_TOKEN"))
     telegram_bot_username: str = field(default_factory=lambda: _str("TELEGRAM_BOT_USERNAME").lstrip("@"))
     telegram_start_param: str = field(default_factory=lambda: _str("TELEGRAM_START_PARAM", "tiktok"))
@@ -141,7 +141,7 @@ class Settings:
     smtp_port: int = field(default_factory=lambda: _int("SMTP_PORT", 587))
     smtp_user: str = field(default_factory=lambda: _str("SMTP_USER"))
     smtp_password: str = field(default_factory=lambda: _str("SMTP_PASSWORD"))
-    mail_from: str = field(default_factory=lambda: _str("MAIL_FROM"))   # ex.: Achadinho Pro <nao-responda@seudominio>
+    mail_from: str = field(default_factory=lambda: _str("MAIL_FROM"))   # ex.: ShotPromo <nao-responda@seudominio>
 
     # Kiwify (cobrança dos planos). O aviso de pagamento vai para
     # <PUBLIC_BASE_URL>/webhooks/kiwify/<KIWIFY_WEBHOOK_PATH>; KIWIFY_WEBHOOK_TOKEN confere a assinatura.

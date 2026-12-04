@@ -239,6 +239,6 @@ def notify_alerts(messages: list[str], account_id: int, scope: str, *, only_supe
     if not messages or not enabled():
         return 0
     kind, route = route_for(scope)
-    title = settings.app_name or "Achadinho Pro"
+    title = settings.app_name or "ShotPromo"
     return sum(notify_account(account_id, title, msg, kind, route, only_superusers=only_superusers)
                for msg in messages)

@@ -1,9 +1,9 @@
 ---
 name: atualizar-app
-description: Use em TODA mudança no site/painel/backend do Achadinho Pro (nova tela, campo, regra, plano, texto, endpoint, loja, bot, mensagem de erro). Mantém o app Flutter (/srv/apps/sa/app-boot) igual ao site. Também define que toda resposta, commit, comentário e documento é em português do Brasil.
+description: Use em TODA mudança no site/painel/backend do ShotPromo (nova tela, campo, regra, plano, texto, endpoint, loja, bot, mensagem de erro). Mantém o app Flutter (/srv/apps/sa/app-boot) igual ao site. Também define que toda resposta, commit, comentário e documento é em português do Brasil.
 ---
 
-# Regras do projeto Achadinho Pro
+# Regras do projeto ShotPromo
 
 ## Regra 2 — Sempre em português (Brasil)
 
