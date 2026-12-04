@@ -151,11 +151,6 @@ class Settings:
     infinitepay_webhook_path: str = field(default_factory=lambda: _str("INFINITEPAY_WEBHOOK_PATH"))
     plan_period_days: int = field(default_factory=lambda: _int("PLAN_PERIOD_DAYS", 30))
 
-    # Kiwify (cobrança dos planos). O aviso de pagamento vai para
-    # <PUBLIC_BASE_URL>/webhooks/kiwify/<KIWIFY_WEBHOOK_PATH>; KIWIFY_WEBHOOK_TOKEN confere a assinatura.
-    kiwify_webhook_path: str = field(default_factory=lambda: _str("KIWIFY_WEBHOOK_PATH"))
-    kiwify_webhook_token: str = field(default_factory=lambda: _str("KIWIFY_WEBHOOK_TOKEN"))
-
     # App (API /api/v1): validade do acesso de cada aparelho
     api_token_days: int = field(default_factory=lambda: _int("API_TOKEN_DAYS", 60))
     # Push do app (Firebase Cloud Messaging). Vazio = desligado: tudo segue funcionando, só sem push.

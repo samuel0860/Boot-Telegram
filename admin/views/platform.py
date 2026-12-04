@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from admin.auth import current_admin, hash_password, verify_csrf
 from admin.common import audit, flash, redirect, render
 from config import settings
-from core import app_config, kiwify, lgpd, plans
+from core import app_config, infinitepay, lgpd, plans
 from core.audit import utcnow
 from core.tenancy import ALL_ACCOUNTS
 from database import get_db
@@ -103,8 +103,8 @@ def platform_home(request: Request, admin: AdminUser = Depends(require_platform)
     signup = {a.id: not a.is_platform and not (a.phone and a.document_enc) for a in accounts}
     return render(request, "admin/platform.html", admin, accounts=accounts, plans=plans.PLANS, stats=stats,
                   bots=_count(db, OfferBot), admins=_count(db, AdminUser), activity=activity, signup_pending=signup,
-                  masked_doc=lgpd.masked_document, kiwify_url=kiwify.webhook_url(),
-                  mail_ok=settings.mail_enabled, checkout={k: p.checkout_url for k, p in plans.PLANS.items()},
+                  masked_doc=lgpd.masked_document, infinitepay_ok=infinitepay.enabled(), period_days=settings.plan_period_days,
+                  mail_ok=settings.mail_enabled,
                   new_password=request.session.pop("new_account_password", None),
                   app_cfg=app_config.load(db), app_features=app_config.FEATURES,
                   google_app=bool(settings.google_audiences), apple_app=settings.apple_login_enabled)

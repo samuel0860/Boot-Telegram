@@ -1,7 +1,7 @@
 """LGPD do cliente da plataforma: cadastro mínimo, CPF/CNPJ protegido e aceite dos termos.
 
 - Coletamos só o necessário para o contrato e a nota fiscal: nome, e-mail, telefone e CPF ou CNPJ.
-  Dados de cartão e banco ficam no gateway (Kiwify / Mercado Pago), nunca aqui.
+  Dados de cartão e banco ficam no gateway (InfinitePay / Mercado Pago), nunca aqui.
 - O CPF/CNPJ fica criptografado (Fernet). Para achar duplicados usamos um HMAC do número
   (não dá para voltar ao número a partir dele). Na tela aparece mascarado.
 - Cada administrador aceita os Termos e a Política uma vez por versão (data, hora, IP e versão ficam

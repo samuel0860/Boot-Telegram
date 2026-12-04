@@ -130,7 +130,7 @@ class AccountStatus(str, enum.Enum):
 
 
 class Account(TimestampMixin, Base):
-    """Um CLIENTE da plataforma (quem comprou na Kiwify). Tudo o que ele cadastra pertence a esta conta."""
+    """Um CLIENTE da plataforma (quem criou conta e, se quiser, paga um plano). Tudo o que ele cadastra pertence a esta conta."""
 
     __tablename__ = "accounts"
 
@@ -142,9 +142,7 @@ class Account(TimestampMixin, Base):
         _enum(AccountStatus, "account_status"), nullable=False, default=AccountStatus.ACTIVE,
         server_default=AccountStatus.ACTIVE.value)
     is_platform: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
-    # Kiwify (assinatura que mantém a conta ativa)
-    kiwify_subscription_id: Mapped[str | None] = mapped_column(String(80), index=True)
-    kiwify_order_id: Mapped[str | None] = mapped_column(String(80))
+    # Plano pago: vale até paid_until (pagamento avulso pela InfinitePay, sem renovação automática)
     paid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Plano pago que venceu (a conta voltou ao Grátis): mostra o aviso até a pessoa renovar ou dispensar.
     plan_expired_from: Mapped[str | None] = mapped_column(String(32))

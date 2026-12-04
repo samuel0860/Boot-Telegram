@@ -52,7 +52,7 @@ do site pela API `/api/v1`. Eu posso (e devo) editar os arquivos do app nesta me
 
 ### Limites que nunca mudam (regras das lojas)
 
-- O app **não vende plano** (sem link de pagamento da Kiwify no iOS; no Android só se `plan_web_link` estiver ligado).
+- O app **não vende plano** (sem link de pagamento no iOS; no Android só se `plan_web_link` estiver ligado).
 - Excluir conta pelo app e "Entrar com Apple" (iOS) continuam funcionando.
 - Nada de dados falsos de demonstração no banco real.
 

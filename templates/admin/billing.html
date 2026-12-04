@@ -20,8 +20,6 @@
     {% elif infinitepay %}
       <form method="post" action="/admin/billing/checkout">{{ csrf() }}<input type="hidden" name="plan" value="{{ p.key }}">
         <button class="btn btn-block">{% if p.key == plan.key %}Renovar +{{ period_days }} dias{% else %}Assinar o {{ p.name }} · {{ period_days }} dias{% endif %}</button></form>
-    {% elif p.checkout_url %}
-      <a class="btn btn-block" href="{{ p.checkout_url }}" target="_blank" rel="noopener">Assinar o {{ p.name }}</a>
     {% else %}
       <span class="btn btn-block disabled" title="O pagamento online ainda não foi configurado">Assinatura em breve</span>
     {% endif %}
@@ -29,11 +27,9 @@
   {% endfor %}
 </div>
 {% if paid_until and not plan.is_free %}<p class="hint mt-3">{{ icon('repeat') }} Plano ativo até <b>{{ paid_until|dt }}</b>.
-  {% if infinitepay %}Ele <b>não renova sozinho</b>: antes dessa data, clique em Renovar para somar mais {{ period_days }} dias. Passou da data, a conta volta ao Grátis (você continua entrando normalmente).{% else %}Renova sozinho na Kiwify.{% endif %}</p>{% endif %}
+  {% if infinitepay %}Ele <b>não renova sozinho</b>: antes dessa data, clique em Renovar para somar mais {{ period_days }} dias. Passou da data, a conta volta ao Grátis (você continua entrando normalmente).{% endif %}</p>{% endif %}
 {% if infinitepay %}
 <p class="hint mt-3">{{ icon('info') }} O pagamento é feito na página segura da InfinitePay (Pix ou cartão). Ao terminar, você volta para cá e o plano é liberado na hora, no site e no app. Os dados do cartão ficam só com a InfinitePay.</p>
-{% else %}
-<p class="hint mt-3">{{ icon('info') }} Use o mesmo e-mail da sua conta na hora de pagar: o plano é liberado na sua conta (site e app). Dados do cartão ficam só com a plataforma de pagamento.</p>
 {% endif %}
 {% if payments %}
 <section class="card mt-4"><h2>Seus pagamentos</h2>

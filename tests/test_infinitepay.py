@@ -203,3 +203,17 @@ def test_api_notice_is_none_for_normal_accounts():
     with client() as c:
         r = c.post("/api/v1/auth/login", json={"username": "pagante@email.com", "password": PASSWORD}).json()
         assert r["plan"]["key"] == "pro" and r["plan"]["notice"] is None
+
+
+def test_expired_paid_plan_falls_back_to_free():
+    acc = _account(plan="pro")
+    with session_scope() as s:
+        from core import plans
+
+        a = s.get(Account, acc)
+        a.paid_until = utcnow() - timedelta(minutes=1)
+        assert plans.for_account(a).key == "gratis"
+        a.paid_until = utcnow() + timedelta(days=1)                      # ainda dentro do prazo
+        assert plans.for_account(a).key == "pro"
+        a.paid_until = None                                             # plano dado à mão: não vence
+        assert plans.for_account(a).key == "pro"

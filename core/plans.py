@@ -1,12 +1,10 @@
 """Planos da assinatura e os limites de cada um.
 
 O plano é da CONTA: o que o cliente assina vale no site, no app e nos bots (é tudo a mesma conta).
-Preços provisórios (fictícios) até a definição final; o link de pagamento de cada plano vem do .env
-(PLAN_CHECKOUT_PRO, PLAN_CHECKOUT_AGENCIA).
+Preços provisórios até a definição final. O pagamento é pelo checkout da InfinitePay (core/infinitepay.py).
 """
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -29,10 +27,6 @@ class PlanSpec:
     @property
     def is_free(self) -> bool:
         return self.price == 0
-
-    @property
-    def checkout_url(self) -> str:
-        return os.getenv(f"PLAN_CHECKOUT_{self.key.upper()}", "").strip()
 
 
 PLANS: dict[str, PlanSpec] = {
@@ -110,21 +104,6 @@ def expiry_notice(account) -> dict | None:
         if left <= timedelta(days=5):
             return {"kind": "expiring", "plan": spec(account.plan).name, "plan_key": account.plan,
                     "at": account.paid_until, "days": max(left.days, 0)}
-    return None
-
-
-def product_plan(product_id: str, product_name: str = "") -> PlanSpec | None:
-    """Plano do produto da Kiwify: KIWIFY_PRODUCT_PRO / KIWIFY_PRODUCT_AGENCIA (IDs separados por vírgula);
-    sem configuração, tenta pelo nome do produto (ex.: "ShotPromo — Agência")."""
-    for p in PLANS.values():
-        ids = {i.strip() for i in os.getenv(f"KIWIFY_PRODUCT_{p.key.upper()}", "").split(",") if i.strip()}
-        if product_id and product_id in ids:
-            return p
-    name = (product_name or "").lower()
-    if "agência" in name or "agencia" in name:
-        return PLANS["agencia"]
-    if "pro" in name.split() or name.endswith(" pro") or "plano pro" in name:
-        return PLANS["pro"]
     return None
 
 

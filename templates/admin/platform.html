@@ -22,7 +22,7 @@
 <div class="kpis">
   <div class="kpi"><div class="kpi-top"><span class="kpi-label">Clientes ativos</span><span class="kpi-icon ok">{{ icon('users') }}</span></div>
     <span class="kpi-value">{{ stats.active }} <small class="kpi-of">de {{ stats.total }}</small></span><span class="kpi-sub">contas de clientes</span></div>
-  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Receita mensal estimada {{ help('Soma do preço de tabela dos planos das contas ativas. O valor real recebido está na Kiwify.') }}</span><span class="kpi-icon info">{{ icon('trending') }}</span></div>
+  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Receita mensal estimada {{ help('Soma do preço de tabela dos planos das contas ativas. O valor real recebido está na InfinitePay.') }}</span><span class="kpi-icon info">{{ icon('trending') }}</span></div>
     <span class="kpi-value">R$ {{ stats.mrr }}</span><span class="kpi-sub">por mês</span></div>
   <div class="kpi"><div class="kpi-top"><span class="kpi-label">Usando ativamente {{ help('Entraram no painel ou no app, ou os bots publicaram, nos últimos 7 dias.') }}</span><span class="kpi-icon ok">{{ icon('zap') }}</span></div>
     <span class="kpi-value">{{ stats.in_use }} <small class="kpi-of">de {{ stats.active }}</small></span><span class="kpi-sub">contas ativas nos últimos 7 dias</span></div>
@@ -76,9 +76,8 @@
   <div class="card-header"><div class="card-icon">{{ icon('key') }}</div>
     <div><h2>Cobrança e e-mail</h2><p>O que precisa estar ligado para vender sozinho.</p></div></div>
   <ul class="checklist">
-    <li>{{ icon('check' if kiwify_url else 'clock', 'ok' if kiwify_url else 'no') }}<span><b>Aviso de venda da Kiwify</b> —
-      {% if kiwify_url %}cole na Kiwify (Apps › Webhooks, todos os eventos): <code>{{ kiwify_url }}</code>{% else %}defina <code>KIWIFY_WEBHOOK_PATH</code> e <code>PUBLIC_BASE_URL</code> no .env{% endif %}</span></li>
-    <li>{{ icon('check' if checkout.pro and checkout.agencia else 'clock', 'ok' if checkout.pro and checkout.agencia else 'no') }}<span><b>Links de pagamento</b> — <code>PLAN_CHECKOUT_PRO</code> e <code>PLAN_CHECKOUT_AGENCIA</code> (link do checkout de cada produto) e <code>KIWIFY_PRODUCT_PRO</code>/<code>KIWIFY_PRODUCT_AGENCIA</code> (ID do produto)</span></li>
+    <li>{{ icon('check' if infinitepay_ok else 'clock', 'ok' if infinitepay_ok else 'no') }}<span><b>Pagamento dos planos (InfinitePay)</b> —
+      {% if infinitepay_ok %}ligado: o botão dos planos abre o checkout. Cada pagamento vale {{ period_days }} dias.{% else %}defina <code>INFINITEPAY_HANDLE</code> (sua InfiniteTag sem o $), <code>INFINITEPAY_WEBHOOK_PATH</code> e <code>PUBLIC_BASE_URL</code> no .env{% endif %}</span></li>
     <li>{{ icon('check' if mail_ok else 'clock', 'ok' if mail_ok else 'no') }}<span><b>E-mail</b> — {% if mail_ok %}configurado (esqueci minha senha, boas-vindas e acesso de quem compra direto){% else %}defina <code>SMTP_HOST</code>, <code>SMTP_USER</code>, <code>SMTP_PASSWORD</code> e <code>MAIL_FROM</code> (ex.: Brevo){% endif %}</span></li>
   </ul>
 </section>
@@ -109,7 +108,7 @@
 <section class="card mt-3">
   <div class="card-header"><div class="card-icon">{{ icon('plus') }}</div>
     <div><h2>Criar conta manualmente</h2>
-      <p>As vendas pela Kiwify criam a conta sozinhas. Use aqui para um teste grátis, um parceiro ou um cliente que pagou por fora.</p></div></div>
+      <p>Use aqui para um teste grátis, um parceiro ou um cliente que pagou por fora.</p></div></div>
   <form method="post" action="/admin/platform/accounts/create" class="form">{{ csrf() }}
     <div class="grid2">
       <label>Nome do cliente<input name="name" required maxlength="120" placeholder="Ex.: Loja da Maria"></label>

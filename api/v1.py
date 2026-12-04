@@ -300,7 +300,7 @@ def plans_view(user: ApiUser = Depends(api_user_any), db: Session = Depends(get_
     return {"current": _plan_out(db, account),
             "plans": [{"key": p.key, "name": p.name, "price": p.price, "tagline": p.tagline,
                        "features": list(p.features), "max_offer_bots": p.max_offer_bots, "whatsapp": p.whatsapp,
-                       "daily_posts": p.daily_posts, "checkout_url": p.checkout_url or None}
+                       "daily_posts": p.daily_posts, "checkout_url": None}   # campo mantido por compatibilidade: o app não vende plano
                       for p in plans.PLANS.values()]}
 
 
