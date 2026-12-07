@@ -275,7 +275,7 @@ def _plan_out(db: Session, account: Account | None) -> dict | None:
     q = plans.quota(db, p, utcnow(), account.id)
     if account.is_platform:
         q = {**q, "limit": None, "left": None, "reached": False}
-    return {"key": p.key, "name": p.name, "price": p.price, "max_offer_bots": p.max_offer_bots,
+    return {"key": p.key, "name": p.name, "price": float(p.price), "max_offer_bots": p.max_offer_bots,
             "whatsapp": p.whatsapp, "daily_posts": None if account.is_platform else p.daily_posts,
             "posts_today": q["used"], "posts_left": q["left"], "limit_reached": q["reached"],
             "paid_until": iso(account.paid_until), "notice": _plan_notice_out(account)}

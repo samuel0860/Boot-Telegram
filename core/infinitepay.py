@@ -70,7 +70,7 @@ def create_checkout(session, account: Account, plan: plans.PlanSpec) -> PlanPaym
     if plan.is_free:
         raise CheckoutError("Esse plano não precisa de pagamento.")
     order_nsu = uuid.uuid4().hex
-    amount = plan.price * 100
+    amount = int(plan.price * 100)
     days = settings.plan_period_days
     body: dict = {
         "handle": settings.infinitepay_handle,

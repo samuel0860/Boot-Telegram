@@ -10,7 +10,7 @@
   <article class="card plan-card {{ 'current' if p.key == plan.key }} {{ 'featured' if p.key == 'pro' }}">
     {% if p.key == 'pro' %}<span class="plan-flag">Mais escolhido</span>{% endif %}
     <h2>{{ p.name }}</h2>
-    <p class="plan-price">{% if p.is_free %}Grátis{% else %}<small>R$</small>{{ p.price }}<small>/mês</small>{% endif %}</p>
+    <p class="plan-price">{% if p.is_free %}Grátis{% else %}<small>R$</small>{{ p.price|preco }}<small>/mês</small>{% endif %}</p>
     <p class="hint">{{ p.tagline }}</p>
     <ul class="plan-feats">{% for f in p.features %}<li>{{ icon('check') }}{{ f }}</li>{% endfor %}</ul>
     {% if p.key == plan.key and (p.is_free or not infinitepay) %}

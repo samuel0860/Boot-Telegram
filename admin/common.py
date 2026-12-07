@@ -77,6 +77,7 @@ def current_plan(db):
     return plans.for_account(account)
 
 
+templates.env.filters["preco"] = lambda v: (f"{v:.2f}".replace(".", ",")[:-3] if v == int(v) else f"{v:.2f}".replace(".", ","))
 templates.env.filters["brl"] = lambda v: brl(v) if v is not None else "—"
 templates.env.filters["ago"] = _fmt_ago
 templates.env.filters["dt"] = _fmt_dt

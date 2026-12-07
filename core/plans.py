@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -16,7 +17,7 @@ from sqlalchemy.orm import Session
 class PlanSpec:
     key: str
     name: str
-    price: int                       # R$/mês (0 = grátis)
+    price: Decimal                   # R$/mês (0 = grátis)
     max_offer_bots: int
     whatsapp: bool
     sales_bot: bool
@@ -31,16 +32,16 @@ class PlanSpec:
 
 PLANS: dict[str, PlanSpec] = {
     "gratis": PlanSpec(
-        "gratis", "Grátis", 0, 1, False, False, "Para conhecer: 1 bot no Telegram, 3 posts por dia",
+        "gratis", "Grátis", Decimal(0), 1, False, False, "Para conhecer: 1 bot no Telegram, 3 posts por dia",
         daily_posts=3,
         features=("1 bot de ofertas no Telegram", "3 posts por dia", "Shopee, Mercado Livre, Amazon, TikTok Shop e AliExpress",
                   "Postar pelo link", "Painel no site e no app")),
     "pro": PlanSpec(
-        "pro", "Pro", 49, 3, True, True, "Posts sem limite, WhatsApp e 3 bots",
+        "pro", "Pro", Decimal("49.99"), 3, True, True, "Posts sem limite, WhatsApp e 3 bots",
         features=("3 bots de ofertas", "Posts sem limite", "Grupos do WhatsApp", "Financeiro com comissões",
                   "Bot de vendas com PIX", "Tudo do plano Grátis")),
     "agencia": PlanSpec(
-        "agencia", "Agência", 129, 10, True, True, "Para quem cuida de vários grupos e clientes",
+        "agencia", "Agência", Decimal(129), 10, True, True, "Para quem cuida de vários grupos e clientes",
         features=("10 bots de ofertas", "Posts sem limite", "Vários números de WhatsApp", "Suporte prioritário",
                   "Tudo do plano Pro")),
 }

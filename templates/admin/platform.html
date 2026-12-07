@@ -23,7 +23,7 @@
   <div class="kpi"><div class="kpi-top"><span class="kpi-label">Clientes ativos</span><span class="kpi-icon ok">{{ icon('users') }}</span></div>
     <span class="kpi-value">{{ stats.active }} <small class="kpi-of">de {{ stats.total }}</small></span><span class="kpi-sub">contas de clientes</span></div>
   <div class="kpi"><div class="kpi-top"><span class="kpi-label">Receita mensal estimada {{ help('Soma do preço de tabela dos planos das contas ativas. O valor real recebido está na InfinitePay.') }}</span><span class="kpi-icon info">{{ icon('trending') }}</span></div>
-    <span class="kpi-value">R$ {{ stats.mrr }}</span><span class="kpi-sub">por mês</span></div>
+    <span class="kpi-value">R$ {{ stats.mrr|preco }}</span><span class="kpi-sub">por mês</span></div>
   <div class="kpi"><div class="kpi-top"><span class="kpi-label">Usando ativamente {{ help('Entraram no painel ou no app, ou os bots publicaram, nos últimos 7 dias.') }}</span><span class="kpi-icon ok">{{ icon('zap') }}</span></div>
     <span class="kpi-value">{{ stats.in_use }} <small class="kpi-of">de {{ stats.active }}</small></span><span class="kpi-sub">contas ativas nos últimos 7 dias</span></div>
 </div>
@@ -46,7 +46,7 @@
         <td>
           {% if a.is_platform %}{{ plans[a.plan].name if a.plan in plans else a.plan }}{% else %}
           <form method="post" action="/admin/platform/accounts/{{ a.id }}/plan" class="inline-form">{{ csrf() }}
-            <select name="plan" class="auto-submit" aria-label="Plano de {{ a.name }}">{% for k, p in plans.items() %}<option value="{{ k }}" {{ 'selected' if a.plan == k }}>{{ p.name }} · R$ {{ p.price }}</option>{% endfor %}</select>
+            <select name="plan" class="auto-submit" aria-label="Plano de {{ a.name }}">{% for k, p in plans.items() %}<option value="{{ k }}" {{ 'selected' if a.plan == k }}>{{ p.name }} · R$ {{ p.price|preco }}</option>{% endfor %}</select>
             <noscript><button class="btn btn-sm btn-secondary">Salvar</button></noscript>
           </form>{% endif %}
         </td>
@@ -113,7 +113,7 @@
     <div class="grid2">
       <label>Nome do cliente<input name="name" required maxlength="120" placeholder="Ex.: Loja da Maria"></label>
       <label>E-mail (vira o login)<input name="email" type="email" required maxlength="255" placeholder="cliente@email.com"></label>
-      <label>Plano<select name="plan">{% for k, p in plans.items() %}<option value="{{ k }}" {{ 'selected' if k == 'pro' }}>{{ p.name }} · R$ {{ p.price }}/mês — {{ p.tagline }}</option>{% endfor %}</select></label>
+      <label>Plano<select name="plan">{% for k, p in plans.items() %}<option value="{{ k }}" {{ 'selected' if k == 'pro' }}>{{ p.name }} · R$ {{ p.price|preco }}/mês — {{ p.tagline }}</option>{% endfor %}</select></label>
     </div>
     <button class="btn">{{ icon('plus') }}Criar conta</button>
   </form>
