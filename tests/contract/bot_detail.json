@@ -592,6 +592,9 @@
       },
       "window_hours": {
        "$": "any"
+      },
+      "window_minutes": {
+       "$": "any"
       }
      }
     },
@@ -620,6 +623,9 @@
        "$": "number"
       },
       "window_hours": {
+       "$": "number"
+      },
+      "window_minutes": {
        "$": "number"
       }
      }

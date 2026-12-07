@@ -458,7 +458,7 @@ Mande só os campos que mudaram. Os nomes, limites e opções estão em `GET /bo
 | `GET /bots/{id}/whatsapp` (`?qr=1`) | — | bloco `whatsapp` com `connection` | |
 | `POST /bots/{id}/whatsapp/connect` | — | bloco `whatsapp` com `connection.qr_image` | `403 plan_upgrade_required`, `503 whatsapp_unavailable` |
 | `PUT /bots/{id}/whatsapp/groups` | `{"group_ids": ["1203...@g.us"]}` | `{message, count, bot}` | |
-| `PATCH /bots/{id}/whatsapp/settings` | `{"warmup_days": 7, "warmup_per_day": 5, "max_per_window": 5, "window_hours": 4, "max_per_day": 20, "group_delay_seconds": 10, "max_age_hours": 6}` (só os que mudaram) | `{message, bot}` | `422 invalid_settings` |
+| `PATCH /bots/{id}/whatsapp/settings` | `{"warmup_days": 7, "warmup_per_day": 5, "max_per_window": 5, "window_minutes": 30, "max_per_day": 20, "group_delay_seconds": 10, "max_age_hours": 6}` (só os que mudaram) | `{message, bot}` | `422 invalid_settings` |
 | `POST /bots/{id}/whatsapp/toggle` | — | `{message, enabled, bot}` | `409 no_groups` |
 | `POST /bots/{id}/whatsapp/test` | `{"group_id": "1203...@g.us"}` | `{message}` | `422 invalid_group`, `502 whatsapp_send_failed` |
 | `POST /bots/{id}/whatsapp/warmup/reset` | — | `{message, bot}` | |

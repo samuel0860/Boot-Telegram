@@ -307,8 +307,8 @@ def test_whatsapp_qr_groups_settings_and_test(api):
                                                                          "999999999999@g.us"]})
     assert r.json()["count"] == 1 and r.json()["bot"]["whatsapp"]["groups"][0]["target_id"] == G1["id"]
 
-    r = c.patch(f"/api/v1/bots/{bot}/whatsapp/settings", json={"max_per_window": 50, "window_hours": 0})
-    assert r.status_code == 422 and set(r.json()["detail"]["errors"]) == {"max_per_window", "window_hours"}
+    r = c.patch(f"/api/v1/bots/{bot}/whatsapp/settings", json={"max_per_window": 50, "window_minutes": 0})
+    assert r.status_code == 422 and set(r.json()["detail"]["errors"]) == {"max_per_window", "window_minutes"}
     r = c.patch(f"/api/v1/bots/{bot}/whatsapp/settings", json={"max_per_window": 8, "group_delay_seconds": 20})
     st = r.json()["bot"]["whatsapp"]["settings"]
     assert st["max_per_window"] == 8 and st["group_delay_seconds"] == 20 and st["max_per_day"] == 20
@@ -448,3 +448,13 @@ def test_only_main_admin_changes_bots(api):
     assert d["can_edit"] is False
     assert c2.get(f"/api/v1/bots/{bot}/whatsapp?qr=1").json()["connection"]["qr_image"] is None
     assert c2.get("/api/v1/bots/options").json()["bots"]["can_create"] is False
+
+
+def test_whatsapp_window_minutes_and_legacy_hours(tmp_path=None):
+    from offers import bot_fields
+    out, err = bot_fields.parse_whatsapp({"window_minutes": 30})
+    assert out == {"wa_window_minutes": "30"} and not err
+    out, err = bot_fields.parse_whatsapp({"window_hours": 2})          # app antigo
+    assert out == {"wa_window_minutes": "120"} and not err
+    assert "window_minutes" in bot_fields.field_specs()["whatsapp"]
+    assert "window_hours" in bot_fields.field_specs()["whatsapp"]

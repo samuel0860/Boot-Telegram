@@ -763,6 +763,29 @@
          "$": "string"
         }
        }
+      },
+      "window_minutes": {
+       "$": "object",
+       "keys": {
+        "default": {
+         "$": "number"
+        },
+        "help": {
+         "$": "string"
+        },
+        "label": {
+         "$": "string"
+        },
+        "max": {
+         "$": "number"
+        },
+        "min": {
+         "$": "number"
+        },
+        "unit": {
+         "$": "string"
+        }
+       }
       }
      }
     }

@@ -81,7 +81,9 @@ WA_FIELDS: dict[str, dict[str, Any]] = {
     "max_per_window": {"key": "wa_max_per_window", "label": "Depois: quantas ofertas…", "unit": "ofertas",
                        "min": 1, "max": 10, "help": "Máximo 10."},
     "window_hours": {"key": "wa_window_hours", "label": "…a cada quantas horas", "unit": "horas", "min": 1,
-                     "max": 12, "help": ""},
+                     "max": 12, "help": "Antigo: use o campo em minutos."},   # mantido para apps já publicados
+    "window_minutes": {"key": "wa_window_minutes", "label": "…a cada quantos minutos", "unit": "minutos", "min": 5,
+                       "max": 720, "help": "Mínimo 5 · 30 = meia hora."},
     "max_per_day": {"key": "wa_max_per_day", "label": "Limite por dia", "unit": "ofertas", "min": 1, "max": 60,
                     "help": "Máximo 60."},
     "group_delay_seconds": {"key": "wa_group_delay_seconds", "label": "Espera entre grupos", "unit": "segundos",
@@ -214,7 +216,11 @@ def search_values(cfg: offer_config.BotConfig, values: dict[str, str]) -> dict:
 
 
 def whatsapp_values(cfg: offer_config.BotConfig) -> dict:
-    return {k: getattr(cfg, v["key"]) for k, v in WA_FIELDS.items()}
+    vals = {k: getattr(cfg, v["key"]) for k, v in WA_FIELDS.items()}
+    minutes = cfg.wa_window_minutes or cfg.wa_window_hours * 60   # 0 = vale a janela em horas
+    vals["window_minutes"] = minutes
+    vals["window_hours"] = max(1, min(12, -(-minutes // 60)))
+    return vals
 
 
 # --------------------------------------------------------------------------- #
@@ -331,6 +337,12 @@ def parse_search(body: dict[str, Any], current: dict[str, str]) -> tuple[dict[st
 def parse_whatsapp(body: dict[str, Any]) -> tuple[dict[str, str], dict[str, str]]:
     """Ritmo de envio do WhatsApp (só os campos presentes mudam)."""
     out: dict[str, str] = {}
+    body = dict(body)
+    if "window_hours" in body and "window_minutes" not in body:   # apps antigos: horas viram minutos
+        try:
+            body["window_minutes"] = int(str(body.pop("window_hours")).strip()) * 60
+        except ValueError:
+            body["window_minutes"] = "x"
     errors: dict[str, str] = {k: "Campo desconhecido." for k in body if k not in WA_FIELDS}
     for key, spec in WA_FIELDS.items():
         if key in body:
@@ -339,8 +351,6 @@ def parse_whatsapp(body: dict[str, Any]) -> tuple[dict[str, str], dict[str, str]
                 errors[key] = error
             else:
                 out[spec["key"]] = str(value)
-    if "wa_window_hours" in out:
-        out["wa_window_minutes"] = "0"   # quem mexe nas horas (app antigo) volta a valer a janela em horas
     return out, errors
 
 
