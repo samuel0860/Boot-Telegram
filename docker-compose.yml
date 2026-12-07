@@ -123,6 +123,7 @@ services:
     build: ./videos
     image: pegue_a_promo_videos:latest
     container_name: telegram_videos
+    profiles: [videos]      # desligado: não sobe com `docker compose up -d`; para ligar: docker compose --profile videos up -d videos
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-telegram}:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}@postgres:5432/${POSTGRES_DB:-telegram_vendas}
