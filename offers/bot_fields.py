@@ -339,6 +339,8 @@ def parse_whatsapp(body: dict[str, Any]) -> tuple[dict[str, str], dict[str, str]
                 errors[key] = error
             else:
                 out[spec["key"]] = str(value)
+    if "wa_window_hours" in out:
+        out["wa_window_minutes"] = "0"   # quem mexe nas horas (app antigo) volta a valer a janela em horas
     return out, errors
 
 

@@ -108,7 +108,7 @@ def _wa_block(bot: OfferBot, cfg: offer_config.BotConfig, plan, user: ApiUser, *
         "groups": [_target_out(t) for t in bot.targets if t.channel == TargetChannel.WHATSAPP],
         "settings": bot_fields.whatsapp_values(cfg),
         "limits": {"phase": p.phase, "warmup_day": p.warmup_day, "daily_cap": p.daily_cap,
-                   "window_hours": p.window_hours, "window_cap": p.window_cap,
+                   "window_hours": p.window_hours, "window_minutes": p.window_minutes, "window_cap": p.window_cap,
                    "interval_minutes": p.interval_minutes, "sent_today": st["today"],
                    "sent_in_window": st["in_window"], "pending": st["pending"], "last_sent_at": iso(st["last"]),
                    "next_allowed_at": iso(st["next_allowed"])},

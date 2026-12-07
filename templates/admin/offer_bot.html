@@ -214,7 +214,7 @@
           {% if wa.warmup_days %}<p>Até <b>{{ wa.warmup_per_day }} ofertas por dia</b>, espalhadas.</p>{% endif %}</div></div>
       <div class="tl-item {{ 'on' if plan.phase == 'normal' }}"><span class="tl-dot"></span>
         <div><b>Depois disso</b>
-          <p><b>{{ wa.max_per_window }} ofertas a cada {{ wa.window_hours }} horas</b>, no máximo {{ wa.max_per_day }} por dia.</p></div></div>
+          <p><b>{{ wa.max_per_window }} ofertas a cada {% set m = wa.window_min %}{% if m % 60 == 0 %}{{ m // 60 }} {{ 'hora' if m == 60 else 'horas' }}{% else %}{{ m }} minutos{% endif %}</b>, no máximo {{ wa.max_per_day }} por dia.</p></div></div>
     </div>
     {% if admin.is_superuser %}
     <div class="step-actions">
@@ -234,7 +234,7 @@
           <label>Dias de aquecimento <small>0 = direto no ritmo normal</small><input name="wa_warmup_days" value="{{ wa.warmup_days }}" inputmode="numeric"></label>
           <label>Ofertas por dia no aquecimento <small>máximo 10</small><input name="wa_warmup_per_day" value="{{ wa.warmup_per_day }}" inputmode="numeric"></label>
           <label>Depois: quantas ofertas… <small>máximo 10</small><input name="wa_max_per_window" value="{{ wa.max_per_window }}" inputmode="numeric"></label>
-          <label>…a cada quantas horas<input name="wa_window_hours" value="{{ wa.window_hours }}" inputmode="numeric"></label>
+          <label>…a cada quantos minutos <small>mínimo 5 · ex.: 30 = meia hora</small><input name="wa_window_minutes" value="{{ wa.window_min }}" inputmode="numeric"></label>
           <label>Limite por dia <small>máximo 60</small><input name="wa_max_per_day" value="{{ wa.max_per_day }}" inputmode="numeric"></label>
           <label>Espera entre grupos <small>segundos · mínimo 5</small><input name="wa_group_delay_seconds" value="{{ wa.group_delay_seconds }}" inputmode="numeric"></label>
           <label>Descartar oferta parada há mais de <small>horas</small><input name="wa_max_age_hours" value="{{ wa.max_age_hours }}" inputmode="numeric"></label>

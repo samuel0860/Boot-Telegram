@@ -598,7 +598,7 @@ def wa_settings(
     wa_warmup_days: str = Form("7", max_length=3),
     wa_warmup_per_day: str = Form("5", max_length=3),
     wa_max_per_window: str = Form("5", max_length=3),
-    wa_window_hours: str = Form("4", max_length=3),
+    wa_window_minutes: str = Form("0", max_length=4),
     wa_max_per_day: str = Form("20", max_length=3),
     wa_group_delay_seconds: str = Form("10", max_length=4),
     wa_max_age_hours: str = Form("6", max_length=3),
@@ -608,13 +608,13 @@ def wa_settings(
 ):
     bot = _bot(db, bot_id, lock=True)
     raw = {"wa_warmup_days": wa_warmup_days, "wa_warmup_per_day": wa_warmup_per_day,
-           "wa_max_per_window": wa_max_per_window, "wa_window_hours": wa_window_hours,
+           "wa_max_per_window": wa_max_per_window, "wa_window_minutes": wa_window_minutes,
            "wa_max_per_day": wa_max_per_day, "wa_group_delay_seconds": wa_group_delay_seconds,
            "wa_max_age_hours": wa_max_age_hours}
     c = offer_config.parse(raw)  # aplica os limites mínimos/máximos de segurança
     bot_service.update_config(bot, {
         "wa_warmup_days": c.wa_warmup_days, "wa_warmup_per_day": c.wa_warmup_per_day,
-        "wa_max_per_window": c.wa_max_per_window, "wa_window_hours": c.wa_window_hours,
+        "wa_max_per_window": c.wa_max_per_window, "wa_window_minutes": c.wa_window_minutes or c.wa_window_hours * 60,
         "wa_max_per_day": c.wa_max_per_day, "wa_group_delay_seconds": c.wa_group_delay_seconds,
         "wa_max_age_hours": c.wa_max_age_hours,
     })

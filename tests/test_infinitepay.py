@@ -26,7 +26,7 @@ CHECKOUT_URL = "https://checkout.infinitepay.com.br/loja/abc123"
 class FakeApi:
     """Transporte falso da API da InfinitePay: guarda as chamadas e responde como a documentação."""
 
-    def __init__(self, paid=True, paid_amount=4900):
+    def __init__(self, paid=True, paid_amount=4999):
         self.calls: list[tuple[str, dict, dict]] = []
         self.paid, self.paid_amount = paid, paid_amount
 
@@ -36,7 +36,7 @@ class FakeApi:
         if request.url.path == "/links":
             return httpx.Response(200, json={"url": CHECKOUT_URL})
         if request.url.path == "/payment_check":
-            return httpx.Response(200, json={"success": True, "paid": self.paid, "amount": 4900,
+            return httpx.Response(200, json={"success": True, "paid": self.paid, "amount": 4999,
                                              "paid_amount": self.paid_amount, "installments": 1, "capture_method": "pix"})
         return httpx.Response(404)
 
@@ -80,7 +80,7 @@ def _login(c, email="pagante@email.com"):
 
 
 def _webhook(c, order, **extra):
-    payload = {"invoice_slug": "slug1", "amount": 4900, "paid_amount": 4900, "installments": 1, "capture_method": "pix",
+    payload = {"invoice_slug": "slug1", "amount": 4999, "paid_amount": 4999, "installments": 1, "capture_method": "pix",
                "transaction_nsu": "tx-1", "order_nsu": order, "receipt_url": "https://comprovante/1", **extra}
     return c.post(f"/webhooks/infinitepay/{SECRET}", content=json.dumps(payload), headers={"Content-Type": "application/json"})
 
@@ -109,7 +109,7 @@ def test_checkout_creates_link_with_amount_webhook_and_customer():
         order = _checkout(c)
     path, body, _ = api.calls[0]
     assert path == "/links" and body["handle"] == "minhaloja" and body["order_nsu"] == order
-    assert body["items"][0]["price"] == 4900 and body["items"][0]["quantity"] == 1
+    assert body["items"][0]["price"] == 4999 and body["items"][0]["quantity"] == 1
     assert body["webhook_url"] == f"{settings.public_base_url}/webhooks/infinitepay/{SECRET}"
     assert body["redirect_url"].endswith("/admin/billing/retorno")
     assert body["customer"]["email"] == "pagante@email.com" and body["customer"]["phone_number"] == "+5511912345678"
@@ -132,7 +132,7 @@ def test_webhook_activates_plan_for_30_days_after_checking_the_api():
         a = s.get(Account, acc)
         assert a.plan == "pro" and timedelta(days=29) < a.paid_until - utcnow() <= timedelta(days=30)
         p = s.scalar(select(PlanPayment).where(PlanPayment.order_nsu == order))
-        assert p.status == "paid" and p.capture_method == "pix" and p.paid_amount_cents == 4900
+        assert p.status == "paid" and p.capture_method == "pix" and p.paid_amount_cents == 4999
         events = s.scalars(select(WebhookEvent).where(WebhookEvent.provider == "infinitepay"),
                            execution_options={ALL_ACCOUNTS: True}).all()
         assert events and all(e.signature_valid is False for e in events)

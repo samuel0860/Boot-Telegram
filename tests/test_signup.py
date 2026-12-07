@@ -1,6 +1,7 @@
 """Cadastro público (site e app), plano Grátis com 3 posts por dia e a página Meu plano."""
 from __future__ import annotations
 
+from decimal import Decimal
 import re
 
 import httpx
@@ -143,4 +144,4 @@ def test_free_plan_daily_limit():
 def test_plans_and_legacy_key():
     assert plans.spec("start").key == "gratis" and plans.spec(None).key == "gratis"
     assert plans.PLANS["pro"].daily_posts is None and plans.PLANS["gratis"].daily_posts == 3
-    assert [p.price for p in plans.PLANS.values()] == [0, 49, 129]
+    assert [p.price for p in plans.PLANS.values()] == [0, Decimal("49.99"), 129]

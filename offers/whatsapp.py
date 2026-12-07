@@ -151,10 +151,15 @@ class WaConfig:
     # Fase 2 — ritmo normal: X ofertas a cada N horas, com teto diário
     max_per_window: int = 5
     window_hours: int = 4
+    window_minutes: int = 0      # 0 = vale window_hours
     max_per_day: int = 20
     group_delay_seconds: int = 10
     max_age_hours: int = 6
     started_at: datetime | None = None
+
+    @property
+    def window_min(self) -> int:
+        return self.window_minutes or self.window_hours * 60
 
     @property
     def ready(self) -> bool:
@@ -187,6 +192,7 @@ def wa_config(bot: OfferBot, cfg: BotConfig) -> WaConfig:
         warmup_per_day=cfg.wa_warmup_per_day,
         max_per_window=cfg.wa_max_per_window,
         window_hours=cfg.wa_window_hours,
+        window_minutes=cfg.wa_window_minutes,
         max_per_day=cfg.wa_max_per_day,
         group_delay_seconds=cfg.wa_group_delay_seconds,
         max_age_hours=cfg.wa_max_age_hours,
@@ -209,9 +215,10 @@ class Plan:
     phase: str                 # "aquecimento" | "normal"
     warmup_day: int | None
     daily_cap: int
-    window_hours: int | None   # None no aquecimento
+    window_hours: int | None   # None no aquecimento (arredondado para cima; ver window_minutes)
     window_cap: int | None
     interval_minutes: int      # espaçamento entre ofertas (distribui ao longo do período)
+    window_minutes: int | None = None   # janela exata em minutos (window_hours é só o arredondado)
 
 
 def current_plan(wa: WaConfig, cfg: BotConfig | None, now: datetime) -> Plan:
@@ -220,8 +227,9 @@ def current_plan(wa: WaConfig, cfg: BotConfig | None, now: datetime) -> Plan:
         cap = min(wa.warmup_per_day, wa.max_per_day)
         interval = max(15, active_minutes(cfg) // cap)   # espalha as ofertas do dia no horário ativo
         return Plan("aquecimento", day, cap, None, None, interval)
-    interval = max(15, wa.window_hours * 60 // wa.max_per_window)
-    return Plan("normal", None, wa.max_per_day, wa.window_hours, wa.max_per_window, interval)
+    interval = max(15, wa.window_min // wa.max_per_window)
+    return Plan("normal", None, wa.max_per_day, -(-wa.window_min // 60), wa.max_per_window, interval,
+                window_minutes=wa.window_min)
 
 
 # --------------------------------------------------------------------------- #
@@ -259,8 +267,8 @@ def limits_status(bot_id: int, wa: WaConfig, cfg: BotConfig | None = None, now: 
         last = session.scalar(select(func.max(sent)).where(mine))
         today = session.scalar(select(func.count()).select_from(OfferPost).where(mine, sent >= day_start))
         in_window = (session.scalar(select(func.count()).select_from(OfferPost)
-                                    .where(mine, sent >= now - timedelta(hours=plan.window_hours)))
-                     if plan.window_hours else None)
+                                    .where(mine, sent >= now - timedelta(minutes=plan.window_minutes)))
+                     if plan.window_minutes else None)
         pending = session.scalar(select(func.count()).select_from(OfferPost)
                                  .where(mine, OfferPost.wa_status == WaStatus.PENDING))
     next_allowed = last + timedelta(minutes=plan.interval_minutes) if last else None

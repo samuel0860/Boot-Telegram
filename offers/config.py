@@ -69,6 +69,7 @@ DEFAULT_CONFIG: dict[str, str] = {
     "wa_warmup_per_day": "5",
     "wa_max_per_window": "5",
     "wa_window_hours": "4",
+    "wa_window_minutes": "0",          # 0 = usa wa_window_hours; senão manda a janela em minutos (mín. 5)
     "wa_max_per_day": "20",
     "wa_group_delay_seconds": "10",
     "wa_max_age_hours": "6",
@@ -104,6 +105,12 @@ def _int(v, default: int, lo: int, hi: int) -> int:
         return max(lo, min(hi, int(str(v).strip())))
     except (TypeError, ValueError):
         return default
+
+
+def _window_minutes(v) -> int:
+    """0 = não definido (vale wa_window_hours); senão entre 5 e 720 minutos."""
+    m = _int(v or 0, 0, 0, 720)
+    return 0 if m == 0 else max(5, m)
 
 
 def _dec(v) -> Decimal:
@@ -160,6 +167,7 @@ class BotConfig:
     wa_warmup_per_day: int = 5
     wa_max_per_window: int = 5
     wa_window_hours: int = 4
+    wa_window_minutes: int = 0
     wa_max_per_day: int = 20
     wa_group_delay_seconds: int = 10
     wa_max_age_hours: int = 6
@@ -325,6 +333,7 @@ def parse(raw: dict | None, *, enabled: bool = False, app_id: str = "", secret_k
         wa_warmup_per_day=_int(v["wa_warmup_per_day"], 5, 1, 10),
         wa_max_per_window=_int(v["wa_max_per_window"], 5, 1, 10),
         wa_window_hours=_int(v["wa_window_hours"], 4, 1, 12),
+        wa_window_minutes=_window_minutes(v.get("wa_window_minutes")),
         wa_max_per_day=_int(v["wa_max_per_day"], 20, 1, 60),
         wa_group_delay_seconds=_int(v["wa_group_delay_seconds"], 10, 5, 120),
         wa_max_age_hours=_int(v["wa_max_age_hours"], 6, 1, 48),

@@ -251,3 +251,15 @@ def test_panel_handles_service_down(panel):
         lambda r: (_ for _ in ()).throw(httpx.ConnectError("x"))))
     r = c.get(f"/admin/offers/bots/{bot}?tab=whatsapp")
     assert r.status_code == 200 and "indisponível" in r.text
+
+
+def test_window_in_minutes_overrides_hours():
+    from offers import config as offer_config
+    cfg = offer_config.parse({"wa_window_hours": "1", "wa_window_minutes": "30", "wa_max_per_window": "5"})
+    assert cfg.wa_window_minutes == 30
+    assert offer_config.parse({"wa_window_minutes": "2"}).wa_window_minutes == 5      # mínimo de 5 min
+    assert offer_config.parse({"wa_window_hours": "1"}).wa_window_minutes == 0        # sem minutos: vale a hora
+    wa = whatsapp.WaConfig(enabled=True, instance="x", warmup_days=0, max_per_window=5, window_hours=1,
+                           window_minutes=30, max_per_day=60)
+    plan = whatsapp.current_plan(wa, None, utcnow())
+    assert plan.phase == "normal" and plan.window_minutes == 30 and plan.window_cap == 5
