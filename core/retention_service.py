@@ -1,7 +1,8 @@
 """LGPD — apaga registros técnicos antigos que não são mais necessários.
 
 O que é apagado (prazos no .env; 0 = nunca apagar):
-- access_logs com mais de LOG_RETENTION_DAYS dias (histórico de ações, IPs);
+- access_logs com mais de LOG_RETENTION_DAYS dias (histórico de ações, IPs); as ações de rotina (NOISY_ACTIONS:
+  ciclos de busca, ofertas postadas...) com mais de NOISY_LOG_RETENTION_DAYS (1 dia);
 - webhook_events com mais de WEBHOOK_RETENTION_DAYS dias (cópia das notificações);
 - payments.raw_response de pagamentos antigos (resposta bruta do provedor),
   mantendo o pagamento em si — ele é registro financeiro;
@@ -28,6 +29,10 @@ from models import AccessLog, Payment, PaymentStatus, User, WebhookEvent
 
 logger = logging.getLogger(__name__)
 BATCH = 5000
+# Ações de rotina do Histórico (muitas por dia, sem valor de auditoria): apagadas bem antes das demais.
+# Logins, pagamentos, credenciais e mudanças de configuração seguem o prazo LOG_RETENTION_DAYS.
+NOISY_ACTIONS = ("offers_cycle", "offer_posted", "offer_queued", "offer_post_failed", "offer_discarded",
+                 "whatsapp_posted", "retention_purge")
 PIX_QR_DAYS = 30      # imagem do QR Code de cobrança não pendente: apaga depois disso
 
 
@@ -47,9 +52,13 @@ def purge_old_records() -> PurgeResult:
     now = utcnow()
     result = PurgeResult()
     with session_scope() as session:
+        if settings.noisy_log_retention_days > 0:
+            cutoff = now - timedelta(days=settings.noisy_log_retention_days)
+            result.logs += session.execute(delete(AccessLog).where(
+                AccessLog.action.in_(NOISY_ACTIONS), AccessLog.created_at < cutoff)).rowcount or 0
         if settings.log_retention_days > 0:
             cutoff = now - timedelta(days=settings.log_retention_days)
-            result.logs = session.execute(delete(AccessLog).where(AccessLog.created_at < cutoff)).rowcount or 0
+            result.logs += session.execute(delete(AccessLog).where(AccessLog.created_at < cutoff)).rowcount or 0
         if settings.webhook_retention_days > 0:
             cutoff = now - timedelta(days=settings.webhook_retention_days)
             result.webhooks = session.execute(

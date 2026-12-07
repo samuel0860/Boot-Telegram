@@ -182,3 +182,17 @@ def test_anonymize_user_keeps_orders(catalog, user, fake_client):
         assert s.scalar(select(func.count(Subscription.id))) == 1
         assert s.scalar(select(func.count(AccessLog.id)).where(AccessLog.user_id == user.id,
                                                                 AccessLog.action != "user_anonymized")) == 0
+
+
+def test_retention_drops_routine_history_after_one_day_but_keeps_audit_entries(user):
+    old = utcnow() - timedelta(days=3)
+    with session_scope() as s:
+        s.add(AccessLog(action="offers_cycle", created_at=old))
+        s.add(AccessLog(action="offer_posted", created_at=old))
+        s.add(AccessLog(action="admin_login", created_at=old))
+        s.add(AccessLog(action="offers_cycle"))   # de hoje: fica
+    result = retention_service.purge_old_records()
+    assert result.logs == 2
+    with session_scope() as s:
+        rows = s.scalars(select(AccessLog.action)).all()
+    assert rows.count("offers_cycle") == 1 and "offer_posted" not in rows and "admin_login" in rows

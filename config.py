@@ -104,6 +104,8 @@ class Settings:
 
     # LGPD — retenção de registros técnicos (dias; 0 = guardar para sempre)
     log_retention_days: int = field(default_factory=lambda: _int("LOG_RETENTION_DAYS", 365))
+    # Registros "de rotina" do Histórico (ciclos de busca, ofertas postadas...): ficam só este tempo
+    noisy_log_retention_days: int = field(default_factory=lambda: _int("NOISY_LOG_RETENTION_DAYS", 1))
     webhook_retention_days: int = field(default_factory=lambda: _int("WEBHOOK_RETENTION_DAYS", 180))
     privacy_contact: str = field(default_factory=lambda: _str("PRIVACY_CONTACT"))
 
