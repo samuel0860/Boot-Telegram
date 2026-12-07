@@ -44,6 +44,12 @@ OFFER_FIELDS = ("itemId shopId productName priceMin priceMax priceDiscountRate i
 ITEM_RE = re.compile(r"-i\.(\d+)\.(\d+)|/(?:product|opaanlp|[a-z]{3,12})/(\d{3,})/(\d{3,})(?=[/?#]|$)")
 
 
+TRANSIENT_CODE = 10000      # "System Error": erro interno e passageiro da Shopee
+TRANSIENT_RETRIES = 3
+TRANSIENT_WAIT = 1.5        # segundos; cresce a cada nova tentativa (1,5 s, 3 s, 4,5 s)
+_sleep = time.sleep
+
+
 class ShopeeError(Exception):
     def __init__(self, message: str, code: int | None = None):
         super().__init__(message)
@@ -171,6 +177,17 @@ class ShopeeClient:
         return hashlib.sha256(f"{self.app_id}{timestamp}{payload}{self._secret}".encode()).hexdigest()
 
     def _query(self, query: str) -> dict:
+        """Chama a API; o erro 10000 ("System Error") é falha passageira da Shopee: tenta de novo com espera."""
+        for attempt in range(TRANSIENT_RETRIES + 1):
+            try:
+                return self._query_once(query)
+            except ShopeeError as exc:
+                if exc.code != TRANSIENT_CODE or attempt == TRANSIENT_RETRIES:
+                    raise
+                _sleep(TRANSIENT_WAIT * (attempt + 1))
+        raise ShopeeError("Shopee indisponível")   # nunca chega aqui
+
+    def _query_once(self, query: str) -> dict:
         payload = json.dumps({"query": query}, separators=(",", ":"))
         ts = int(self._clock())
         auth = f"SHA256 Credential={self.app_id}, Timestamp={ts}, Signature={self.sign(ts, payload)}"

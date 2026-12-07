@@ -341,7 +341,7 @@ def parse(raw: dict | None, *, enabled: bool = False, app_id: str = "", secret_k
         use_shopee=v["src_shopee"] == "1",
         shopee_app_id=shopee_app_id.strip(),
         shopee_secret=shopee_secret.strip(),
-        shopee_keywords=split_list(v["shopee_keywords"])[:10],
+        shopee_keywords=split_list(v["shopee_keywords"])[:30],
         shopee_categories=[int(c) for c in split_list(v["shopee_categories"]) if c.isdigit()][:10],
         shopee_sort=v["shopee_sort"] if v["shopee_sort"] in ("sales", "commission", "relevance", "price_asc") else "sales",
         use_amazon=v["src_amazon"] == "1",

@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -326,7 +327,9 @@ def collect_shopee(client: ShopeeClient, cfg: BotConfig, result: CycleResult) ->
     searches += [(f"shopee:cat {c}", {"category_id": c}) for c in cfg.shopee_categories]
     if not searches:
         searches = [("shopee:mais vendidos", {})]
-    for name, kwargs in searches:
+    for i, (name, kwargs) in enumerate(searches):
+        if i:
+            time.sleep(0.5)   # não bate na API da Shopee em rajada (ajuda a evitar o erro 10000)
         try:
             for p in client.offers(sort=cfg.shopee_sort, limit=20, source=name, **kwargs):
                 products.setdefault(p.external_id, p)

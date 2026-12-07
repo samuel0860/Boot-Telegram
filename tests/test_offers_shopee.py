@@ -279,3 +279,40 @@ def test_converter_short_link_with_new_redirect_format():
     preview = converter.import_link(bot, "https://s.shopee.com.br/7AfQt1V98c?share_channel_code=1",
                                     shopee_factory=FakeShopee().factory(), transport=_redirect_to(target))
     assert preview.link == "https://s.shopee.com.br/7AfQt1V98c?share_channel_code=1"
+
+
+def test_transient_system_error_10000_is_retried(monkeypatch):
+    monkeypatch.setattr(shopee, "_sleep", lambda s: None)
+    fake = FakeShopee()
+    calls = {"n": 0}
+    real = fake.handler
+
+    def flaky(request):
+        calls["n"] += 1
+        if calls["n"] <= 2:   # as duas primeiras respostas: erro passageiro da Shopee
+            return httpx.Response(200, json={"errors": [{"message": "System Error", "extensions": {"code": 10000}}]})
+        return real(request)
+
+    with ShopeeClient(APP_ID, SECRET, transport=httpx.MockTransport(flaky)) as client:
+        assert len(client.offers(keyword="air fryer")) == 3 and calls["n"] == 3
+
+
+def test_persistent_10000_still_fails_after_retries(monkeypatch):
+    monkeypatch.setattr(shopee, "_sleep", lambda s: None)
+    tries = {"n": 0}
+
+    def down(request):
+        tries["n"] += 1
+        return httpx.Response(200, json={"errors": [{"message": "System Error", "extensions": {"code": 10000}}]})
+
+    with ShopeeClient(APP_ID, SECRET, transport=httpx.MockTransport(down)) as client:
+        with pytest.raises(shopee.ShopeeError):
+            client.offers(keyword="x")
+    assert tries["n"] == shopee.TRANSIENT_RETRIES + 1
+
+
+def test_shopee_keywords_accept_up_to_30():
+    from offers import config as offer_config
+    kws = ", ".join(f"produto{i}" for i in range(30))
+    assert len(offer_config.parse({"shopee_keywords": kws}).shopee_keywords) == 30
+    assert len(offer_config.parse({"shopee_keywords": kws + ", extra"}).shopee_keywords) == 30
