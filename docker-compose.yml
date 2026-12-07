@@ -117,6 +117,31 @@ services:
         condition: service_started
     networks: [internal]
 
+  # ROBÔ DE VÍDEOS — gera vídeos 9:16 das ofertas (TikTok/Instagram) e salva numa pasta do servidor.
+  # Só lê o banco; roda com pouca CPU/memória para não pesar nos bots. Veja videos/gerar.py.
+  videos:
+    build: ./videos
+    image: pegue_a_promo_videos:latest
+    container_name: telegram_videos
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-telegram}:${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}@postgres:5432/${POSTGRES_DB:-telegram_vendas}
+      VIDEO_OUT_DIR: /saida
+      VIDEO_GROUP_NAME: ${VIDEO_GROUP_NAME:-Pegue a Promo}
+      VIDEO_GROUP_LINK: ${VIDEO_GROUP_LINK:-}
+      VIDEOS_PER_DAY: ${VIDEOS_PER_DAY:-6}
+      VIDEO_SPACING_MINUTES: ${VIDEO_SPACING_MINUTES:-90}
+      VIDEO_MIN_DISCOUNT: ${VIDEO_MIN_DISCOUNT:-30}
+      VIDEO_KEEP_DAYS: ${VIDEO_KEEP_DAYS:-14}
+    volumes:
+      - ${VIDEOS_DIR:-/opt/videos-pegue-a-promo}:/saida
+    cpus: "1.0"
+    mem_limit: 1g
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [internal]
+
   # Gateway do WhatsApp (Evolution API — open source). Conecta um número via QR Code.
   # Não publica porta: só backend e bot acessam pela rede interna (http://whatsapp:8080).
   whatsapp:
