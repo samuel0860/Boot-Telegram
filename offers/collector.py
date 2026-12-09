@@ -320,8 +320,19 @@ def _save(bot_id: int, products: list[MLProduct], cfg: BotConfig, result: CycleR
             result.queued = len(best)
 
 
+SHOPEE_PAGES = 5      # a busca da Shopee percorre as páginas 1 a 5, uma por ciclo
+
+
+def shopee_page(interval_minutes: int, now: float | None = None) -> int:
+    """Página da Shopee deste ciclo (1 a 5). Sempre a página 1 devolvia os mesmos produtos a cada ciclo e, depois
+    de publicados, a busca ficava em "0 novos"; girando as páginas, cada ciclo olha um trecho diferente da lista."""
+    slot = int((time.time() if now is None else now) // 60 // max(int(interval_minutes), 1))
+    return slot % SHOPEE_PAGES + 1
+
+
 def collect_shopee(client: ShopeeClient, cfg: BotConfig, result: CycleResult) -> list[Product]:
     """Ofertas da Shopee por palavra-chave e/ou categoria (ou as mais vendidas, se nada for informado)."""
+    page = shopee_page(cfg.interval_minutes)
     products: dict[str, Product] = {}
     searches: list[tuple[str, dict]] = [(f"shopee:{kw}"[:100], {"keyword": kw}) for kw in cfg.shopee_keywords]
     searches += [(f"shopee:cat {c}", {"category_id": c}) for c in cfg.shopee_categories]
@@ -331,7 +342,7 @@ def collect_shopee(client: ShopeeClient, cfg: BotConfig, result: CycleResult) ->
         if i:
             time.sleep(0.5)   # não bate na API da Shopee em rajada (ajuda a evitar o erro 10000)
         try:
-            for p in client.offers(sort=cfg.shopee_sort, limit=20, source=name, **kwargs):
+            for p in client.offers(sort=cfg.shopee_sort, limit=20, page=page, source=name, **kwargs):
                 products.setdefault(p.external_id, p)
         except ShopeeAuthError:
             raise
