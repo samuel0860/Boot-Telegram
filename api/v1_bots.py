@@ -22,7 +22,7 @@ from core import alert_service, settings_service
 from core.audit import log_event, utcnow
 from database import get_db
 from models import OfferBot, OfferPost, OfferStatus, OfferTarget, PromoOffer, TargetChannel
-from offers import bot_fields, collector, flow, overview, post_template, whatsapp
+from offers import bot_fields, collector, flow, manual_run, overview, post_template, whatsapp
 from offers import bots as bot_service
 from offers import config as offer_config
 from offers.posting import telegram_caption, whatsapp_caption
@@ -562,8 +562,12 @@ def bot_run(bot_id: int, user: ApiUser = Depends(api_superuser), db: Session = D
     _bot(db, bot_id)
     username = _admin(db, user).username
     db.rollback()
-    result = collector.run_cycle(bot_id, views.ml_client_factory, shopee_factory=views.shopee_client_factory,
-                                 amazon_factory=views.amazon_client_factory, triggered_by=f"app:{username}")
+    result = manual_run.run(bot_id, client_factory=views.ml_client_factory, shopee_factory=views.shopee_client_factory,
+                            amazon_factory=views.amazon_client_factory, triggered_by=f"app:{username}")
+    if result is None:   # demorou mais que o limite da requisição: continua em segundo plano
+        return {"kind": "warn", "message": "A busca está rodando em segundo plano. Veja o resultado em alguns minutos.",
+                "summary": "em andamento", "collected": 0, "eligible": 0, "new": 0, "queued": 0, "suspicious": 0,
+                "no_affiliate": 0, "errors": [], "running": True}
     kind = "error" if result.errors and not result.eligible else ("warn" if result.errors else "ok")
     return {"kind": kind, "message": "Busca concluída: " + result.summary(), "summary": result.summary(),
             "collected": result.collected, "eligible": result.eligible, "new": result.new, "queued": result.queued,

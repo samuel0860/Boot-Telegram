@@ -19,7 +19,7 @@ from core.alert_service import OFFERS_HEARTBEAT
 from core.audit import utcnow
 from database import get_db
 from models import AdminUser, OfferBot, OfferPost, OfferStatus, OfferTarget, PromoOffer, TargetChannel
-from offers import amazon, collector, converter, finance, overview, post_template, shopee_report, tiktok, whatsapp
+from offers import amazon, collector, converter, finance, manual_run, overview, post_template, shopee_report, tiktok, whatsapp
 from offers import bots as bot_service
 from offers import config as offer_config
 from offers import stats as offer_stats
@@ -504,10 +504,13 @@ def bot_test(bot_id: int, request: Request, back: str = Form(""), _csrf: None = 
 def bot_run(bot_id: int, request: Request, _csrf: None = Depends(verify_csrf),
             admin: AdminUser = Depends(require_superuser), db: Session = Depends(get_db)):
     _bot(db, bot_id)
-    result = collector.run_cycle(bot_id, ml_client_factory, shopee_factory=shopee_client_factory,
-                                 amazon_factory=amazon_client_factory,
-                                 aliexpress_factory=aliexpress_client_factory,
-                                 triggered_by=f"painel:{admin.username}")
+    result = manual_run.run(bot_id, client_factory=ml_client_factory, shopee_factory=shopee_client_factory,
+                            amazon_factory=amazon_client_factory, aliexpress_factory=aliexpress_client_factory,
+                            triggered_by=f"painel:{admin.username}")
+    if result is None:   # demorou mais que o limite da página: segue em segundo plano
+        flash(request, "A busca está rodando em segundo plano (são muitas palavras-chave e leva alguns minutos). "
+                       "Atualize esta página daqui a pouco: o resultado aparece em “Última busca”.", "warn")
+        return redirect(f"/admin/offers?bot={bot_id}")
     kind = "error" if result.errors and not result.eligible else ("warn" if result.errors else "ok")
     flash(request, "Busca concluída: " + result.summary(), kind)
     return redirect(f"/admin/offers?bot={bot_id}")
